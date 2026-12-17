@@ -1,0 +1,1044 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CoasterCraft 3D — User Guide &amp; UI Reference</title>
+  <style>
+    :root {
+      --bg: #070b14;
+      --surface: #0f172a;
+      --surface-2: #162033;
+      --border: #24324a;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #f59e0b;
+      --accent-soft: rgba(245, 158, 11, 0.14);
+      --emerald: #34d399;
+      --sky: #38bdf8;
+      --rose: #fb7185;
+      --radius: 14px;
+    }
+
+    * { box-sizing: border-box; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.65;
+    }
+
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    code, kbd {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.86em;
+    }
+
+    code {
+      background: rgba(148, 163, 184, 0.14);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      border-radius: 6px;
+      padding: 0.12em 0.42em;
+      color: #fde68a;
+    }
+
+    kbd {
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-bottom-width: 2px;
+      border-radius: 6px;
+      padding: 0.15em 0.48em;
+      color: #f8fafc;
+      font-weight: 600;
+    }
+
+    /* Layout */
+    .layout {
+      display: grid;
+      grid-template-columns: 260px minmax(0, 1fr);
+      min-height: 100vh;
+    }
+
+    /* Sidebar Navigation */
+    .sidebar {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow-y: auto;
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      padding: 24px 18px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      margin-bottom: 22px;
+      padding-bottom: 18px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .brand-badge {
+      width: 38px;
+      height: 38px;
+      border-radius: 11px;
+      background: linear-gradient(135deg, #fbbf24, #ea580c);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #090d16;
+      font-weight: 800;
+      font-size: 16px;
+      flex-shrink: 0;
+      box-shadow: 0 6px 18px rgba(245, 158, 11, 0.25);
+    }
+
+    .brand-title {
+      font-weight: 800;
+      font-size: 15px;
+      color: #ffffff;
+      letter-spacing: -0.01em;
+    }
+
+    .brand-title span { color: var(--accent); }
+    .brand-sub { font-size: 11px; color: var(--muted); }
+
+    .nav-label {
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #64748b;
+      margin: 18px 0 8px 10px;
+    }
+
+    .nav-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .nav-list a {
+      display: block;
+      padding: 7px 10px;
+      border-radius: 9px;
+      color: #cbd5e1;
+      font-size: 13px;
+      font-weight: 500;
+      transition: background 0.15s, color 0.15s;
+    }
+
+    .nav-list a:hover {
+      background: rgba(245, 158, 11, 0.12);
+      color: #fde68a;
+      text-decoration: none;
+    }
+
+    /* Main Content */
+    .main {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 36px 40px 80px;
+      width: 100%;
+    }
+
+    .hero {
+      background: linear-gradient(135deg, rgba(245, 158, 11, 0.14), rgba(15, 23, 42, 0.9) 55%);
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      border-radius: 18px;
+      padding: 28px 30px;
+      margin-bottom: 34px;
+    }
+
+    .hero-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(52, 211, 153, 0.14);
+      border: 1px solid rgba(52, 211, 153, 0.35);
+      color: var(--emerald);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 12px;
+    }
+
+    h1 {
+      margin: 0 0 8px;
+      font-size: 30px;
+      line-height: 1.2;
+      letter-spacing: -0.02em;
+      color: #ffffff;
+    }
+
+    .hero p {
+      margin: 0;
+      color: #cbd5e1;
+      font-size: 15px;
+      max-width: 68ch;
+    }
+
+    section {
+      margin-top: 42px;
+      scroll-margin-top: 24px;
+    }
+
+    h2 {
+      font-size: 21px;
+      color: #ffffff;
+      margin: 0 0 12px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    h2 .step-num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 26px;
+      height: 26px;
+      border-radius: 8px;
+      background: var(--accent-soft);
+      border: 1px solid rgba(245, 158, 11, 0.4);
+      color: var(--accent);
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    h3 {
+      font-size: 15px;
+      color: #f8fafc;
+      margin: 22px 0 8px;
+    }
+
+    p { margin: 0 0 12px; color: #cbd5e1; font-size: 14px; }
+
+    /* Cards & Grids */
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+      margin: 14px 0;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+      margin: 14px 0;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 18px;
+    }
+
+    .card-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: #ffffff;
+      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .card p { font-size: 13px; margin: 0; color: var(--muted); }
+
+    .badge {
+      display: inline-block;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 6px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .badge-amber { background: rgba(245, 158, 11, 0.16); color: #fcd34d; border: 1px solid rgba(245, 158, 11, 0.35); }
+    .badge-sky { background: rgba(56, 189, 248, 0.15); color: #7dd3fc; border: 1px solid rgba(56, 189, 248, 0.35); }
+    .badge-emerald { background: rgba(52, 211, 153, 0.15); color: #6ee7b7; border: 1px solid rgba(52, 211, 153, 0.35); }
+
+    /* Workspace Mock Diagram */
+    .ui-diagram {
+      background: #0a101d;
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      overflow: hidden;
+      margin: 16px 0 18px;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.4);
+    }
+
+    .ui-bar {
+      background: #111b2e;
+      border-bottom: 1px solid var(--border);
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .ui-bar-left, .ui-bar-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .ui-chip {
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 7px;
+      padding: 3px 9px;
+      font-size: 11px;
+      color: #e2e8f0;
+      font-weight: 600;
+    }
+
+    .ui-chip.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #090d16;
+    }
+
+    .ui-body {
+      display: grid;
+      grid-template-columns: 240px 1fr;
+      min-height: 230px;
+    }
+
+    .ui-sidebar-mock {
+      background: #0f172a;
+      border-right: 1px solid var(--border);
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .ui-tabs-mock {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 4px;
+      font-size: 10px;
+      text-align: center;
+    }
+
+    .ui-tab-mock {
+      padding: 5px 4px;
+      border-radius: 7px;
+      background: #1e293b;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .ui-tab-mock.active {
+      background: var(--accent-soft);
+      color: #fcd34d;
+      border: 1px solid rgba(245, 158, 11, 0.4);
+    }
+
+    .ui-panel-box {
+      background: #162033;
+      border: 1px dashed #334155;
+      border-radius: 9px;
+      padding: 10px;
+      font-size: 11px;
+      color: var(--muted);
+      flex: 1;
+    }
+
+    .ui-viewport-mock {
+      position: relative;
+      background: radial-gradient(circle at 50% 45%, #162238 0%, #090e19 72%);
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .ui-hud-mock {
+      align-self: flex-start;
+      background: rgba(15, 23, 42, 0.88);
+      border: 1px solid #334155;
+      border-radius: 9px;
+      padding: 5px 10px;
+      font-size: 11px;
+      color: #cbd5e1;
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .ui-hud-mock .ok { color: var(--emerald); font-weight: 700; }
+
+    .ui-coaster-graphic {
+      width: 92px;
+      height: 92px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 38% 35%, #334155, #1e2430 70%);
+      border: 5px solid #d9913b;
+      box-shadow: 0 14px 28px rgba(0, 0, 0, 0.55);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #f5f0e6;
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-align: center;
+    }
+
+    .ui-cam-mock {
+      background: rgba(15, 23, 42, 0.92);
+      border: 1px solid #334155;
+      border-radius: 10px;
+      padding: 4px 6px;
+      display: flex;
+      gap: 4px;
+      font-size: 10px;
+      flex-wrap: wrap;
+    }
+
+    .ui-cam-mock span {
+      padding: 3px 7px;
+      border-radius: 6px;
+      color: #cbd5e1;
+    }
+
+    .ui-cam-mock span.active {
+      background: var(--accent);
+      color: #090d16;
+      font-weight: 700;
+    }
+
+    /* Tables */
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 12px 0 16px;
+      font-size: 13px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+
+    th {
+      background: var(--surface-2);
+      color: #f8fafc;
+      font-weight: 700;
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    tr:last-child td { border-bottom: none; }
+    td strong { color: #f8fafc; }
+
+    /* Callouts */
+    .tip {
+      background: rgba(245, 158, 11, 0.09);
+      border: 1px solid rgba(245, 158, 11, 0.3);
+      border-left: 4px solid var(--accent);
+      border-radius: 10px;
+      padding: 12px 16px;
+      margin: 14px 0;
+      font-size: 13px;
+      color: #fde68a;
+    }
+
+    .tip strong { color: #fef3c7; }
+
+    .note {
+      background: rgba(56, 189, 248, 0.08);
+      border: 1px solid rgba(56, 189, 248, 0.28);
+      border-left: 4px solid var(--sky);
+      border-radius: 10px;
+      padding: 12px 16px;
+      margin: 14px 0;
+      font-size: 13px;
+      color: #bae6fd;
+    }
+
+    ul, ol {
+      margin: 0 0 14px;
+      padding-left: 20px;
+      color: #cbd5e1;
+      font-size: 14px;
+    }
+
+    li { margin-bottom: 6px; }
+    li strong { color: #f8fafc; }
+
+    footer {
+      margin-top: 52px;
+      padding-top: 18px;
+      border-top: 1px solid var(--border);
+      font-size: 12px;
+      color: #64748b;
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    @media (max-width: 860px) {
+      .layout { grid-template-columns: 1fr; }
+      .sidebar { position: static; height: auto; border-right: none; border-bottom: 1px solid var(--border); }
+      .main { padding: 24px 18px 60px; }
+      .grid-3, .grid-2, .ui-body { grid-template-columns: 1fr; }
+    }
+
+    @media print {
+      body { background: #ffffff; color: #0f172a; }
+      .sidebar { display: none; }
+      .layout { display: block; }
+      .card, table, .hero { border-color: #cbd5e1; background: #ffffff; }
+      p, li, td, h1, h2, h3, .card-title { color: #0f172a !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="layout">
+    <!-- Left Table of Contents -->
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-badge">3D</div>
+        <div>
+          <div class="brand-title">CoasterCraft <span>3D</span></div>
+          <div class="brand-sub">UI Guide &amp; Quick Reference</div>
+        </div>
+      </div>
+
+      <div class="nav-label">Getting Started</div>
+      <ul class="nav-list">
+        <li><a href="#quick-start">Quick Start (3 Steps)</a></li>
+        <li><a href="#workspace">Interface Overview</a></li>
+        <li><a href="#top-bar">Top Studio Bar</a></li>
+      </ul>
+
+      <div class="nav-label">Designing Your Coaster</div>
+      <ul class="nav-list">
+        <li><a href="#text-svg">Text &amp; SVG Tab</a></li>
+        <li><a href="#chemical-formulas">Chemical Formulas &amp; Equations</a></li>
+        <li><a href="#styles">3D Styles (Raised / Flush / Engraved)</a></li>
+        <li><a href="#base-rim">Base &amp; Rim Tab</a></li>
+        <li><a href="#templates">Templates Tab</a></li>
+      </ul>
+
+      <div class="nav-label">Preview &amp; Printing</div>
+      <ul class="nav-list">
+        <li><a href="#viewport">3D Viewport &amp; Camera Tools</a></li>
+        <li><a href="#exporting">Exporting 3MF &amp; STL Files</a></li>
+        <li><a href="#shortcuts">Shortcuts &amp; Print Tips</a></li>
+      </ul>
+    </aside>
+
+    <!-- Main Documentation Body -->
+    <main class="main">
+      <div class="hero">
+        <div class="hero-pill">Watertight Manifold CAD · Offline Ready</div>
+        <h1>CoasterCraft 3D — User Guide</h1>
+        <p>
+          Design custom 3D-printable coasters with text, curved arc lettering, and SVG artwork, then export
+          slicer-ready <strong>multi-color <code>.3mf</code></strong> assemblies or unified watertight
+          <strong><code>.stl</code></strong> files in millimeters.
+        </p>
+      </div>
+
+      <!-- 1. Quick Start -->
+      <section id="quick-start">
+        <h2><span class="step-num">1</span> Quick Start</h2>
+        <p>
+          Launch <strong>CoasterCraft 3D</strong> either by running <code>CoasterCraft 3D.exe</code> from the
+          Windows portable bundle, or in development mode via <code>npm run dev</code>. Creating your first printable
+          coaster takes three quick steps:
+        </p>
+
+        <div class="grid-3">
+          <div class="card">
+            <div class="card-title">Step 1 — Pick Shape or Template</div>
+            <p>
+              Start from the default <em>Artisan Coffee</em> layout, switch to another preset in the
+              <strong>Templates</strong> tab, or configure dimensions and shape under <strong>Base &amp; Rim</strong>.
+            </p>
+          </div>
+          <div class="card">
+            <div class="card-title">Step 2 — Add Text &amp; SVGs</div>
+            <p>
+              In the <strong>Text &amp; SVG</strong> tab, edit existing layers, click <strong>+ Add Text</strong> or
+              <strong>+ Add SVG</strong>, or simply drag and drop any <code>.svg</code> file onto the 3D viewport.
+            </p>
+          </div>
+          <div class="card">
+            <div class="card-title">Step 3 — Export to Slicer</div>
+            <p>
+              Click <strong>Export 3MF</strong> for multi-color printers (Bambu Studio, OrcaSlicer, PrusaSlicer) or
+              <strong>Export STL</strong> for a single fused watertight mesh.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. Interface Overview -->
+      <section id="workspace">
+        <h2><span class="step-num">2</span> Interface Overview</h2>
+        <p>
+          The studio is organized into three clean zones: the <strong>Top Studio Bar</strong> for project management
+          and exporting, the <strong>Left Inspector Sidebar</strong> for editing geometry and artwork, and the
+          <strong>Interactive 3D Viewport</strong> showing your coaster on a 200 × 200 mm build plate.
+        </p>
+
+        <div class="ui-diagram" aria-label="CoasterCraft 3D interface layout diagram">
+          <div class="ui-bar">
+            <div class="ui-bar-left">
+              <strong style="color:#fff">CoasterCraft <span style="color:#f59e0b">3D</span></strong>
+              <span class="ui-chip">Project Name</span>
+              <span class="ui-chip">Undo / Redo</span>
+            </div>
+            <div class="ui-bar-right">
+              <span class="ui-chip">Export STL</span>
+              <span class="ui-chip primary">Export 3MF · Multi-Color ▾</span>
+            </div>
+          </div>
+          <div class="ui-body">
+            <div class="ui-sidebar-mock">
+              <div class="ui-tabs-mock">
+                <div class="ui-tab-mock active">Text &amp; SVG</div>
+                <div class="ui-tab-mock">Base &amp; Rim</div>
+                <div class="ui-tab-mock">Templates</div>
+              </div>
+              <div class="ui-panel-box">
+                <strong style="color:#e2e8f0">Inspector Panel</strong><br />
+                Add/select layers, pick Raised / Flush / Engraved style, edit fonts, curve text, upload SVGs, or drag
+                the 2D positioning pad.
+              </div>
+            </div>
+            <div class="ui-viewport-mock">
+              <div class="ui-hud-mock">
+                <span class="ok">✓ Watertight</span>
+                <span>96 × 96 × 5.4 mm</span>
+                <span>~31.4 g PLA</span>
+                <span style="color:#fcd34d">5 parts</span>
+              </div>
+              <div class="ui-coaster-graphic">LIVE 3D<br />PREVIEW</div>
+              <div class="ui-cam-mock">
+                <span class="active">3D View</span>
+                <span>Top</span>
+                <span>Side</span>
+                <span>Bottom</span>
+                <span>Explode</span>
+                <span>Wire</span>
+                <span>Grid</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. Top Studio Bar -->
+      <section id="top-bar">
+        <h2><span class="step-num">3</span> Top Studio Bar</h2>
+        <table>
+          <thead>
+            <tr>
+              <th style="width: 28%;">Control</th>
+              <th>What It Does</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Project Name Input</strong></td>
+              <td>Sets the title embedded in exported <code>.3mf</code> metadata and automatically names your downloaded files (e.g., <code>artisan-coffee-coaster.3mf</code>).</td>
+            </tr>
+            <tr>
+              <td><strong>Undo / Redo</strong></td>
+              <td>Steps backward or forward through up to 40 design changes. Also available via <kbd>Ctrl</kbd>+<kbd>Z</kbd> / <kbd>Cmd</kbd>+<kbd>Z</kbd>.</td>
+            </tr>
+            <tr>
+              <td><strong>Export STL</strong></td>
+              <td>Boolean-unions the base, rim, and raised artwork into a single watertight binary <code>.stl</code> file in millimeters.</td>
+            </tr>
+            <tr>
+              <td><strong>Export 3MF (Multi-Color)</strong></td>
+              <td>Exports a slicer-ready <code>.3mf</code> assembly containing named parts and filament display colors so every layer keeps its exact Z height in multi-material slicers.</td>
+            </tr>
+            <tr>
+              <td><strong>Dropdown Menu (▾)</strong></td>
+              <td>
+                Opens extra actions:
+                <strong>Separate STLs (.zip)</strong> (one individual <code>.stl</code> per part/color),
+                <strong>Save Project (.json)</strong>, and <strong>Load Project (.json)</strong> to back up or share editable coaster designs.
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+
+      <!-- 4. Text & SVG Tab -->
+      <section id="text-svg">
+        <h2><span class="step-num">4</span> Text &amp; SVG Tab</h2>
+        <p>
+          The <strong>Text &amp; SVG</strong> tab is where you build your artwork stack. You can combine as many
+          text and SVG layers as you want, each with its own height, color, position, and 3D style.
+        </p>
+
+        <h3>Adding &amp; Managing Layers</h3>
+        <ul>
+          <li><strong>+ Add Text / + Add SVG</strong> — Insert a text layer or open the SVG Picker modal to upload any <code>.svg</code> file (filled shapes or stroked line art) or choose from 12 built-in print-ready icons.</li>
+          <li><strong>Drag &amp; Drop SVG</strong> — Drop a <code>.svg</code> file directly onto the 3D viewport to import, auto-scale, and center it immediately.</li>
+          <li><strong>Layer List Actions</strong> — Click any layer row to edit it. Use the inline icons to <strong>toggle visibility</strong> (eye), <strong>duplicate</strong> a layer, or <strong>delete</strong> it.</li>
+        </ul>
+
+        <h3>Text Layer Controls</h3>
+        <ul>
+          <li><strong>Text Content</strong> — Supports single-line or multi-line text (press <kbd>Enter</kbd> for a second line).</li>
+          <li><strong>Font Family &amp; Custom Font Upload</strong> — Pick from 9 built-in offline fonts (Sans, Serif, Mono) or click <strong>Upload .TTF / .OTF</strong> to load your own <code>.ttf</code>, <code>.otf</code>, or <code>.woff</code> font file.</li>
+          <li><strong>Font Size &amp; Letter Spacing</strong> — Precision sliders with direct numeric <code>mm</code> input boxes.</li>
+          <li><strong>Single 360° Text Ring &amp; Border Offset</strong> — Choose <strong>360° Ring</strong>, <strong>Top Arc</strong>, <strong>Bottom Arc</strong>, or <strong>Straight</strong>. Customize the exact <strong>Offset from Border (mm)</strong>, and CoasterCraft automatically resizes ring text so it always fits cleanly within a single 360° turn without overlapping.</li>
+        </ul>
+
+        <h3>SVG Layer Controls</h3>
+        <ul>
+          <li><strong>Change SVG</strong> — Swap the current icon or upload a replacement file while keeping your size, position, color, and 3D style.</li>
+          <li><strong>Exact SVG Size (0.1 mm Accuracy)</strong> — Set exact <strong>Width (mm)</strong> and <strong>Height (mm)</strong> with an optional aspect ratio lock, scale uniformly, or click <strong>Fit Center</strong> to size an uploaded SVG inside the coaster and text ring.</li>
+          <li><strong>Precision Positioning (0.1 mm Nudge)</strong> — Drag the 2D positioning pad, type exact <strong>Position X / Y (mm)</strong> values, or nudge in <code>0.1 mm</code>, <code>0.5 mm</code>, or <code>1.0 mm</code> increments.</li>
+          <li><strong>Flip Horizontal / Flip Vertical</strong> — Mirrors the vector geometry cleanly with corrected manifold winding.</li>
+        </ul>
+
+        <h3>Position &amp; Rotation</h3>
+        <ul>
+          <li><strong>Interactive 2D Pad</strong> — Drag the amber dot inside the circular pad to move the selected layer visually across the coaster face.</li>
+          <li><strong>Offset X / Offset Y &amp; Rotation</strong> — Fine-tune placement in <code>0.5 mm</code> increments and rotate from <code>-180°</code> to <code>+180°</code>.</li>
+          <li><strong>Center Button</strong> — Instantly resets X, Y, and Rotation back to <code>0</code>.</li>
+        </ul>
+      </section>
+
+      <!-- 5. Chemical Formulas & Molecular Equations -->
+      <section id="chemical-formulas">
+        <h2><span class="step-num">5</span> Rendering Chemical Equations for Molecules</h2>
+        <p>
+          CoasterCraft 3D includes a built-in <strong>Chemical Formula Mode</strong> that converts plain-text
+          molecular formulas, ion charges, hydrate dots, and reaction arrows into true 3D-extruded vector geometry
+          — both on the <strong>360° text ring</strong> and in straight text layers.
+        </p>
+
+        <h3>Step-by-Step: Creating a Molecular Equation Coaster</h3>
+        <ol>
+          <li>
+            <strong>Start a Coaster or Pick the Chemistry Template</strong> — Open the <strong>Templates</strong> tab
+            and click <strong>Caffeine Chemistry</strong> for an instant molecule + chemical ring starting point, or
+            select any text layer in the <strong>Text &amp; SVG</strong> tab.
+          </li>
+          <li>
+            <strong>Enable Chemical Formula Mode</strong> — In the <strong>Text &amp; SVG</strong> inspector, toggle
+            <strong>Chemical Formula Mode</strong> ON right below the text input box.
+          </li>
+          <li>
+            <strong>Type Your Molecular Formula or Chemical Equation</strong> — Type formulas naturally (for example,
+            <code>2H2 + O2 -&gt; 2H2O</code> or <code>C8H10N4O2 * CAFFEINE * </code>). Leading stoichiometric
+            coefficients stay full-sized while element counts automatically render as crisp subscripts. Use the
+            <strong>Insert</strong> quick-buttons for arrows (<code>-&gt;</code>, <code>&lt;=&gt;</code>,
+            <code>&lt;-&gt;</code>), hydrate dot (<code>*</code>), heat (<code>Δ</code>), and ion charges
+            (<code>^2+</code>, <code>^-</code>). Add leading/trailing spaces if you want extra breathing room at the
+            360° wrap seam.
+          </li>
+          <li>
+            <strong>Wrap Around the 360° Text Ring &amp; Set Border Offset</strong> — Click <strong>360° Ring</strong>
+            (or <strong>Top Arc</strong> / <strong>Bottom Arc</strong>) and adjust <strong>Offset from Border (mm)</strong>.
+            The engine automatically resizes the equation to fit cleanly within a single 360° turn and reserves extra
+            outer clearance when superscript ion charges are present so nothing clips against the rim.
+          </li>
+          <li>
+            <strong>Add a Matching Molecule SVG (Optional)</strong> — Click <strong>+ Add SVG</strong> and open the
+            <strong>Science</strong> category to insert the built-in <em>Caffeine Molecule</em> or <em>Benzene Ring</em>,
+            or drag &amp; drop any molecular structure <code>.svg</code> (exported from PubChem, MolView, ChemDraw, or
+            RDKit). Use the <strong>Exact SVG Size (mm)</strong> inputs, <strong>Fit Center</strong> button, and
+            <code>0.1 mm</code> nudge arrows to center it cleanly inside the equation ring.
+          </li>
+          <li>
+            <strong>Verify &amp; Export</strong> — Confirm the top-left HUD shows <strong>Watertight</strong>, inspect
+            the 3D relief in the viewport, and click <strong>Export 3MF</strong> (for multi-color filaments) or
+            <strong>Export STL</strong>.
+          </li>
+        </ol>
+
+        <h3>Chemical Equation Syntax Reference</h3>
+        <table>
+          <thead>
+            <tr>
+              <th style="width: 28%;">Feature</th>
+              <th style="width: 34%;">What You Type</th>
+              <th>3D Rendered Output</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Auto-Subscripts</strong></td>
+              <td><code>H2O</code>, <code>C8H10N4O2</code>, <code>Ca(OH)2</code></td>
+              <td>H<sub>2</sub>O, C<sub>8</sub>H<sub>10</sub>N<sub>4</sub>O<sub>2</sub>, Ca(OH)<sub>2</sub> (digits after letters or <code>)</code> auto-subscript)</td>
+            </tr>
+            <tr>
+              <td><strong>Balanced Equations</strong></td>
+              <td><code>2H2 + O2 -&gt; 2H2O</code><br /><code>6CO2 + 6H2O -&gt; C6H12O6 + 6O2</code></td>
+              <td>2H<sub>2</sub> + O<sub>2</sub> → 2H<sub>2</sub>O (leading coefficients stay normal size)</td>
+            </tr>
+            <tr>
+              <td><strong>Ion Charges &amp; Isotopes</strong></td>
+              <td><code>SO4^2-</code>, <code>Fe^3+</code>, <code>H3O^+</code>, <code>^{14}C</code></td>
+              <td>SO<sub>4</sub><sup>2−</sup>, Fe<sup>3+</sup>, H<sub>3</sub>O<sup>+</sup>, <sup>14</sup>C (use <code>^{...}</code> for multi-char superscripts)</td>
+            </tr>
+            <tr>
+              <td><strong>Explicit Subscripts</strong></td>
+              <td><code>K_{eq}</code>, <code>CO_2</code></td>
+              <td>K<sub>eq</sub>, CO<sub>2</sub> (use <code>_</code> or <code>_{...}</code> to force any subscript)</td>
+            </tr>
+            <tr>
+              <td><strong>3D Vector Arrows</strong></td>
+              <td><code>-&gt;</code>, <code>&lt;-</code>, <code>&lt;-&gt;</code>, <code>&lt;=&gt;</code></td>
+              <td>Watertight 3D vector arrows: → (yields), ← (reverse), ↔ (resonance), ⇌ (equilibrium)</td>
+            </tr>
+            <tr>
+              <td><strong>Hydrate Dot &amp; Heat</strong></td>
+              <td><code>CuSO4*5H2O</code>, <code>Δ</code></td>
+              <td>CuSO<sub>4</sub>·5H<sub>2</sub>O (centered dot) and Δ (3D hollow triangle)</td>
+            </tr>
+            <tr>
+              <td><strong>Unicode Copy-Paste</strong></td>
+              <td><code>H₂O</code>, <code>SO₄²⁻</code>, <code>→</code>, <code>⇌</code></td>
+              <td>Automatically parsed into crisp 3D subscripts, superscripts, and vector arrows even outside Chemical Mode</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div class="tip">
+          <strong>3D Printing Tip for Chemical Equations:</strong> Because subscripts render at 66% of the main font
+          height, use a bold sans font (<strong>Helvetiker Bold</strong> or <strong>Droid Sans Bold</strong>) and aim
+          for a main ring font size of at least <code>5.5 mm</code> on a standard <code>0.4 mm</code> nozzle (or switch
+          to a <code>0.2 mm</code> nozzle for long equations like photosynthesis).
+        </div>
+      </section>
+
+      <!-- 6. 3D Styles -->
+      <section id="styles">
+        <h2><span class="step-num">6</span> Choosing a 3D Style</h2>
+        <p>Each text or SVG layer can independently use one of three true boolean 3D styles:</p>
+
+        <div class="grid-3">
+          <div class="card">
+            <div class="card-title">
+              Raised
+              <span class="badge badge-amber">Embossed</span>
+            </div>
+            <p>
+              Extrudes artwork above the coaster's top surface by the chosen relief height. Ideal for
+              single-extruder filament swaps at a layer height or tactile multi-color prints.
+            </p>
+          </div>
+          <div class="card">
+            <div class="card-title">
+              Flush 3MF
+              <span class="badge badge-sky">AMS / MMU</span>
+            </div>
+            <p>
+              Boolean-carves an exact pocket out of the coaster base and fills it flush with a separate colored mesh
+              so glasses sit completely flat with zero bumps.
+            </p>
+          </div>
+          <div class="card">
+            <div class="card-title">
+              Engraved
+              <span class="badge badge-emerald">Recessed</span>
+            </div>
+            <p>
+              Carves debossed grooves directly into the top surface. Great for crisp single-color prints, paint-fill
+              finishing, or resin inlays.
+            </p>
+          </div>
+        </div>
+
+        <div class="tip">
+          <strong>Automatic Safety Trimming:</strong> Artwork that extends past the outer rim is automatically trimmed
+          inside the printable area, and engraving/inlay depths are clamped to preserve coaster floor strength. Any
+          automatic adjustment is shown in the top-left viewport banner.
+        </div>
+      </section>
+
+      <!-- 7. Base & Rim Tab -->
+      <section id="base-rim">
+        <h2><span class="step-num">7</span> Base &amp; Rim Tab</h2>
+        <p>Customize the physical coaster body, lip, and underside padding pocket:</p>
+
+        <table>
+          <thead>
+            <tr>
+              <th style="width: 28%;">Section</th>
+              <th>Options</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Coaster Shape</strong></td>
+              <td>Choose from 6 shapes: <strong>Circle</strong>, <strong>Rounded Square</strong> (with adjustable Corner Radius), <strong>Hexagon</strong>, <strong>Octagon</strong>, <strong>Squircle</strong>, and <strong>Scalloped</strong>.</td>
+            </tr>
+            <tr>
+              <td><strong>Dimensions</strong></td>
+              <td>
+                <strong>Diameter / Width</strong> (<code>65–140 mm</code>, standard mug coaster is ~<code>95 mm</code>),
+                <strong>Base Thickness</strong> (<code>2.5–10 mm</code>),
+                <strong>Edge Chamfer / Bevel</strong> (<code>0–1.5 mm</code> 45° top &amp; bottom chamfer), and
+                <strong>Base Filament Color</strong> (12 PLA swatches + custom color picker).
+              </td>
+            </tr>
+            <tr>
+              <td><strong>Raised Outer Rim</strong></td>
+              <td>Toggle a condensation-catching lip around the perimeter with custom <strong>Rim Width</strong> and <strong>Rim Height</strong>. Enable <strong>Match Base Color</strong> to fuse it seamlessly into the base mesh, or disable it to assign a separate accent filament color in <code>.3mf</code>.</td>
+            </tr>
+            <tr>
+              <td><strong>Bottom Cork Pad Recess</strong></td>
+              <td>Carves an underside pocket on <code>Z = 0</code> so you can glue in a cork or felt backing pad. Adjust <strong>Pocket Depth</strong> and <strong>Outer Wall Margin</strong>, then click <strong>Bottom</strong> in the 3D viewport bar to inspect it.</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+
+      <!-- 8. Templates Tab -->
+      <section id="templates">
+        <h2><span class="step-num">8</span> Templates Tab</h2>
+        <p>
+          Jump-start a design with 6 pre-configured, print-ready templates. Clicking any template replaces the current
+          layout (you can always press <strong>Undo</strong> to revert):
+        </p>
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-title">Artisan Coffee <span class="badge badge-amber">Popular</span></div>
+            <p>96 mm round coaster with gold rim, coffee cup SVG, single 360° border text ring, and cork recess.</p>
+          </div>
+          <div class="card">
+            <div class="card-title">Caffeine Chemistry <span class="badge badge-emerald">Chemistry</span></div>
+            <p>100 mm hexagon with a caffeine molecule SVG and a 360° chemical formula ring (C<sub>8</sub>H<sub>10</sub>N<sub>4</sub>O<sub>2</sub> &amp; reaction equation).</p>
+          </div>
+          <div class="card">
+            <div class="card-title">Alpine Hex Inlay &amp; Botanical Engraved <span class="badge badge-sky">Flush / Debossed</span></div>
+            <p>Flat multi-color AMS/MMU hexagon inlay and a single-color debossed botanical rounded square.</p>
+          </div>
+          <div class="card">
+            <div class="card-title">Nautical Compass &amp; Clean Monogram</div>
+            <p>Dual-tone octagon compass design and a minimalist squircle monogram starter for quick personalization.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- 9. 3D Viewport & Camera -->
+      <section id="viewport">
+        <h2><span class="step-num">9</span> 3D Viewport &amp; Camera Controls</h2>
+        <ul>
+          <li><strong>Orbit / Zoom / Pan</strong> — Left-drag to orbit around the coaster, scroll wheel to zoom in/out, right-drag to pan.</li>
+          <li><strong>Print Readiness HUD (Top-Left)</strong> — Displays real-time topological manifold status (<strong>Watertight</strong>), exact bounding box dimensions (<code>X × Y × Z mm</code>), estimated solid PLA weight in grams, and total exported part count.</li>
+          <li><strong>Camera Presets (Bottom Bar)</strong> — Click <strong>3D View</strong>, <strong>Top</strong>, <strong>Side</strong>, or <strong>Bottom</strong> (great for inspecting the bottom cork recess).</li>
+          <li><strong>Explode Toggle</strong> — Temporarily lifts separate multi-color layers vertically so you can visually verify how parts split for <code>.3mf</code> printing.</li>
+          <li><strong>Wire &amp; Grid Toggles</strong> — Inspect the triangulated mesh wireframe or toggle the 200 mm (10 mm squares) build plate grid.</li>
+        </ul>
+      </section>
+
+      <!-- 10. Exporting & Slicer Tips -->
+      <section id="exporting">
+        <h2><span class="step-num">10</span> Exporting &amp; 3D Printing Tips</h2>
+
+        <table>
+          <thead>
+            <tr>
+              <th style="width: 24%;">Export Format</th>
+              <th style="width: 28%;">Best For</th>
+              <th>Slicer Behavior</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Export 3MF</strong></td>
+              <td>Multi-color printers (Bambu AMS, Prusa MMU, Anycubic ACE) &amp; modern slicers</td>
+              <td>Opens as one multi-part assembly with filament colors preserved. Assign extruders/filaments per named part without parts dropping to the bed.</td>
+            </tr>
+            <tr>
+              <td><strong>Export STL</strong></td>
+              <td>Single-color printing or manual layer-height color swap</td>
+              <td>Boolean-unified into a single watertight solid shell resting flat on <code>Z = 0</code> in millimeters.</td>
+            </tr>
+            <tr>
+              <td><strong>Separate STLs (.zip)</strong></td>
+              <td>Custom CAD workflows or slicers preferring per-part STLs</td>
+              <td>Downloads a zip archive with one numbered <code>.stl</code> file per coaster part sharing the same origin.</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div class="note">
+          <strong>Pro Tip for Flush Multi-Color Coasters:</strong> When printing a <strong>Flush 3MF</strong> coaster
+          with no raised rim, flip the assembly <strong>180° face-down</strong> onto a textured PEI plate in Bambu
+          Studio / OrcaSlicer for a glass-smooth, commercial-grade surface finish!
+        </div>
+      </section>
+
+      <!-- 11. Shortcuts & Print Recommendations -->
+      <section id="shortcuts">
+        <h2><span class="step-num">11</span> Shortcuts &amp; Recommended Print Settings</h2>
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-title">Keyboard &amp; Mouse Shortcuts</div>
+            <ul style="margin: 8px 0 0; font-size: 13px;">
+              <li><kbd>Ctrl</kbd>+<kbd>Z</kbd> / <kbd>Cmd</kbd>+<kbd>Z</kbd> — Undo</li>
+              <li><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Z</kbd> / <kbd>Cmd</kbd>+<kbd>Shift</kbd>+<kbd>Z</kbd> — Redo</li>
+              <li><strong>Drag &amp; Drop <code>.svg</code></strong> onto viewport — Import artwork</li>
+              <li><strong>Left-Drag / Scroll</strong> — Orbit &amp; zoom 3D preview</li>
+            </ul>
+          </div>
+          <div class="card">
+            <div class="card-title">Suggested Slicer Baseline</div>
+            <ul style="margin: 8px 0 0; font-size: 13px;">
+              <li><strong>Layer Height:</strong> <code>0.20 mm</code> (<code>0.16 mm</code> for fine serif text)</li>
+              <li><strong>Walls / Infill:</strong> 3 perimeters, 15–20% gyroid infill</li>
+              <li><strong>Material:</strong> PETG or ASA for hot coffee mugs; PLA for cold drinks</li>
+              <li><strong>Text Min Size:</strong> Keep font size ≥ <code>6 mm</code> for a 0.4 mm nozzle</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <footer>
+        <span>CoasterCraft 3D — Watertight STL &amp; Multi-Color 3MF Coaster Studio</span>
+        <span>All dimensions are in millimeters (Z-up, bed at Z = 0).</span>
+      </footer>
+    </main>
+  </div>
+</body>
+</html>

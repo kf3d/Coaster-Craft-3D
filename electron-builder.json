@@ -1,0 +1,106 @@
+{
+  "appId": "com.coastercraft.studio3d",
+  "productName": "CoasterCraft 3D",
+  "artifactName": "${productName}-${version}-${os}-${arch}.${ext}",
+  "directories": {
+    "output": "release",
+    "buildResources": "build"
+  },
+  "files": [
+    "dist/**/*",
+    "electron/**/*",
+    "build/icon.png",
+    "package.json",
+    "!node_modules/**/*"
+  ],
+  "extraResources": [
+    {
+      "from": "README.html",
+      "to": "README.html"
+    },
+    {
+      "from": "THIRD-PARTY-NOTICES.txt",
+      "to": "THIRD-PARTY-NOTICES.txt"
+    }
+  ],
+  "asar": true,
+  "fileAssociations": [
+    {
+      "ext": "coaster",
+      "name": "CoasterCraft 3D Project",
+      "role": "Editor"
+    }
+  ],
+  "mac": {
+    "icon": "build/icon.icns",
+    "category": "public.app-category.graphics-design",
+    "hardenedRuntime": true,
+    "gatekeeperAssess": false,
+    "target": [
+      {
+        "target": "dmg",
+        "arch": ["arm64", "x64"]
+      },
+      {
+        "target": "zip",
+        "arch": ["arm64", "x64"]
+      }
+    ]
+  },
+  "dmg": {
+    "title": "${productName} ${version}",
+    "contents": [
+      { "x": 140, "y": 180 },
+      { "x": 410, "y": 180, "type": "link", "path": "/Applications" }
+    ]
+  },
+  "win": {
+    "icon": "build/icon.ico",
+    "extraFiles": [
+      {
+        "from": "README.html",
+        "to": "README.html"
+      },
+      {
+        "from": "THIRD-PARTY-NOTICES.txt",
+        "to": "THIRD-PARTY-NOTICES.txt"
+      }
+    ],
+    "target": [
+      {
+        "target": "nsis",
+        "arch": ["x64"]
+      },
+      {
+        "target": "portable",
+        "arch": ["x64"]
+      },
+      {
+        "target": "zip",
+        "arch": ["x64"]
+      }
+    ]
+  },
+  "nsis": {
+    "oneClick": false,
+    "allowToChangeInstallationDirectory": true,
+    "createDesktopShortcut": true,
+    "createStartMenuShortcut": true
+  },
+  "linux": {
+    "icon": "build/icon.png",
+    "category": "Graphics;3DGraphics",
+    "maintainer": "CoasterCraft 3D",
+    "synopsis": "Custom 3D Coaster Designer (STL & Multi-Color 3MF)",
+    "target": [
+      {
+        "target": "AppImage",
+        "arch": ["x64"]
+      },
+      {
+        "target": "deb",
+        "arch": ["x64"]
+      }
+    ]
+  }
+}
