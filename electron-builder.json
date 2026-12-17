@@ -24,6 +24,7 @@
     }
   ],
   "asar": true,
+  "publish": null,
   "fileAssociations": [
     {
       "ext": "coaster",

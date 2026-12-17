@@ -17,10 +17,10 @@
     "verify": "tsx scripts/verify-engine.ts",
     "notices": "node scripts/generate-notices.mjs",
     "electron:start": "npm run build && electron .",
-    "build:mac": "npm run notices && npm run build && electron-builder --mac dmg zip --arm64 --x64 --config electron-builder.json",
-    "build:win:portable": "npm run notices && npm run build && electron-builder --win zip --x64 --config electron-builder.json -c.win.signAndEditExecutable=false",
-    "build:win:installer": "npm run notices && npm run build && electron-builder --win nsis portable zip --x64 --config electron-builder.json",
-    "build:linux": "npm run notices && npm run build && electron-builder --linux AppImage deb --x64 --config electron-builder.json"
+    "build:mac": "npm run notices && npm run build && electron-builder --mac dmg zip --arm64 --x64 --config electron-builder.json --publish never",
+    "build:win:portable": "npm run notices && npm run build && electron-builder --win zip --x64 --config electron-builder.json -c.win.signAndEditExecutable=false --publish never",
+    "build:win:installer": "npm run notices && npm run build && electron-builder --win nsis portable zip --x64 --config electron-builder.json --publish never",
+    "build:linux": "npm run notices && npm run build && electron-builder --linux AppImage deb --x64 --config electron-builder.json --publish never"
   },
   "dependencies": {
     "fflate": "^0.8.2",
