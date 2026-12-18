@@ -348,13 +348,14 @@ async function main() {
     );
   }
 
-  // Verify SVG XSS sanitizer & JSON config validator
+  // Verify SVG XSS sanitizer (including nested bypass & data: URI payloads) & JSON config validator
   const dirtySvg =
-    '<svg xmlns="http://www.w3.org/2000/svg" onload="alert(1)"><script>evil()</script><foreignObject><div>x</div></foreignObject><a href="javascript:alert(2)"><circle cx="50" cy="50" r="20" onclick="bad()"/></a></svg>';
+    '<svg xmlns="http://www.w3.org/2000/svg" onload="alert(1)" oonclick="bad()"><scr<script>ipt>evil()</scr</script>ipt><script>evil()</script><foreignObject><div>x</div></foreignObject><a href="javascript:alert(2)"><circle cx="50" cy="50" r="20" onclick="bad()"/></a><use href="data:image/svg+xml,<svg/>"/><use href="#valid-shape"/></svg>';
   const cleanSvg = sanitizeSvgMarkup(dirtySvg);
   if (
-    /script|foreignObject|onload|onclick|javascript:/i.test(cleanSvg) ||
-    !cleanSvg.includes('<circle')
+    /script|foreignObject|onload|onclick|javascript:|data:/i.test(cleanSvg) ||
+    !cleanSvg.includes('<circle') ||
+    !cleanSvg.includes('href="#valid-shape"')
   ) {
     throw new Error(`SVG sanitizer failed: ${cleanSvg}`);
   }

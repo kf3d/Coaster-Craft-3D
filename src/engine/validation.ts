@@ -1,3 +1,4 @@
+import DOMPurify from 'dompurify';
 import type {
   BaseConfig,
   CoasterConfig,
@@ -23,19 +24,90 @@ const VALID_SHAPES = new Set<CoasterShape>([
 
 const VALID_MODES = new Set<ExtrusionMode>(['raised', 'recessed', 'flush']);
 
-const DANGEROUS_TAGS = new Set([
+// Strict allowlist of pure SVG geometry tags & attributes (no scripting, no external embeds)
+const ALLOWED_SVG_TAGS = new Set([
+  'svg',
+  'g',
+  'path',
+  'circle',
+  'ellipse',
+  'rect',
+  'polygon',
+  'polyline',
+  'line',
+  'defs',
+  'clippath',
+  'use',
+  'title',
+]);
+
+// Non-geometry / executable subtrees whose entire contents must be discarded
+const DROP_SUBTREE_TAGS = new Set([
   'script',
   'foreignobject',
   'iframe',
   'object',
   'embed',
   'applet',
-  'meta',
-  'link',
-  'base',
+  'style',
+  'metadata',
+  'desc',
   'audio',
   'video',
 ]);
+
+const ALLOWED_SVG_ATTRS = new Set([
+  'xmlns',
+  'viewbox',
+  'width',
+  'height',
+  'x',
+  'y',
+  'x1',
+  'y1',
+  'x2',
+  'y2',
+  'cx',
+  'cy',
+  'r',
+  'rx',
+  'ry',
+  'd',
+  'points',
+  'transform',
+  'fill',
+  'fill-rule',
+  'fill-opacity',
+  'stroke',
+  'stroke-width',
+  'stroke-linecap',
+  'stroke-linejoin',
+  'stroke-miterlimit',
+  'stroke-opacity',
+  'opacity',
+  'id',
+  'class',
+  'clip-path',
+  'style',
+]);
+
+const SAFE_STYLE_PROPS = new Set([
+  'fill',
+  'fill-rule',
+  'fill-opacity',
+  'stroke',
+  'stroke-width',
+  'stroke-linecap',
+  'stroke-linejoin',
+  'stroke-miterlimit',
+  'stroke-opacity',
+  'opacity',
+  'color',
+  'display',
+]);
+
+const LOCAL_FRAGMENT_RE = /^#[A-Za-z_][A-Za-z0-9_.:-]*$/;
+const SAFE_STYLE_VAL_RE = /^[A-Za-z0-9#.,%\s()-]+$/;
 
 function clampNum(val: unknown, fallback: number, min: number, max: number): number {
   const n = typeof val === 'number' ? val : Number(val);
@@ -50,73 +122,209 @@ function safeColor(val: unknown, fallback: string): string {
   return fallback;
 }
 
-/**
- * Strips executable elements, event handler attributes, and unsafe URI schemes
- * from user-supplied SVG markup. Works in both browser (DOMParser) and Node.
- */
-export function sanitizeSvgMarkup(raw: string): string {
-  if (typeof raw !== 'string') return '';
-  let cleaned = raw
-    // Strip dangerous container tags & contents
-    .replace(/<(script|foreignObject|iframe|object|embed|applet)\b[^>]*>[\s\S]*?<\/\1>/gi, '')
-    .replace(/<(script|foreignObject|iframe|object|embed|applet|meta|link|base)\b[^>]*\/?>/gi, '')
-    // Strip inline event handlers (onload, onerror, onclick, etc.)
-    .replace(/\s+on[a-z]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, '')
-    // Strip javascript:/vbscript:/data:text/html URIs
-    .replace(/\b(?:href|xlink:href|src)\s*=\s*(?:"\s*(?:javascript|vbscript|data\s*:\s*text\/html)[^"]*"|'\s*(?:javascript|vbscript|data\s*:\s*text\/html)[^']*')/gi, '');
+function escapeXmlAttr(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/"/g, '&quot;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+}
 
-  if (typeof DOMParser !== 'undefined' && typeof XMLSerializer !== 'undefined') {
-    try {
-      const doc = new DOMParser().parseFromString(cleaned, 'image/svg+xml');
-      const root = doc.documentElement;
-      if (root && root.nodeName.toLowerCase() === 'svg') {
-        const walk = (el: Element) => {
-          const children = Array.from(el.children);
-          for (const child of children) {
-            if (DANGEROUS_TAGS.has(child.localName.toLowerCase())) {
-              child.remove();
-            } else {
-              walk(child);
-            }
-          }
-          for (const attr of Array.from(el.attributes)) {
-            const name = attr.name.toLowerCase();
-            const val = attr.value.trim().toLowerCase();
-            if (
-              name.startsWith('on') ||
-              ((name === 'href' || name === 'xlink:href' || name === 'src') &&
-                (val.startsWith('javascript:') ||
-                  val.startsWith('vbscript:') ||
-                  val.startsWith('data:text/html')))
-            ) {
-              el.removeAttribute(attr.name);
-            }
-          }
-        };
-        walk(root);
-        cleaned = new XMLSerializer().serializeToString(root);
-      }
-    } catch {
-      // Fall back to regex-sanitized markup above
+function sanitizeInlineStyle(rawStyle: string): string {
+  const safePairs: string[] = [];
+  for (const decl of rawStyle.split(';')) {
+    const colon = decl.indexOf(':');
+    if (colon === -1) continue;
+    const prop = decl.slice(0, colon).trim().toLowerCase();
+    const val = decl.slice(colon + 1).trim();
+    if (
+      SAFE_STYLE_PROPS.has(prop) &&
+      val.length > 0 &&
+      val.length <= 64 &&
+      SAFE_STYLE_VAL_RE.test(val) &&
+      !/url\s*\(/i.test(val) &&
+      !/expression\s*\(/i.test(val)
+    ) {
+      safePairs.push(`${prop}:${val}`);
     }
   }
-
-  return cleaned.trim();
+  return safePairs.join(';');
 }
 
 /**
- * Converts SVG markup into a safe data URL for rendering inside <img> tags,
+ * Pure allowlist SVG reconstructor used in non-DOM environments (Node CLI verification)
+ * and as an extra allowlist pass on top of DOMPurify. Never uses regex denylist stripping
+ * or DOMParser on untrusted strings; reconstructs markup strictly from allowlisted SVG tags
+ * and geometry attributes.
+ */
+function reconstructAllowlistedSvg(raw: string): string {
+  const out: string[] = [];
+  const openStack: string[] = [];
+  let skipDepth = 0;
+  let i = 0;
+  const n = raw.length;
+
+  while (i < n) {
+    const lt = raw.indexOf('<', i);
+    if (lt === -1) break;
+
+    // Skip comments, processing instructions, CDATA, DOCTYPE
+    if (raw.startsWith('<!--', lt)) {
+      const end = raw.indexOf('-->', lt + 4);
+      i = end === -1 ? n : end + 3;
+      continue;
+    }
+    if (raw.startsWith('<![CDATA[', lt)) {
+      const end = raw.indexOf(']]>', lt + 9);
+      i = end === -1 ? n : end + 3;
+      continue;
+    }
+    if (raw[lt + 1] === '?' || raw[lt + 1] === '!') {
+      const end = raw.indexOf('>', lt + 2);
+      i = end === -1 ? n : end + 1;
+      continue;
+    }
+
+    // Find tag closing '>' respecting quoted attribute values
+    let gt = lt + 1;
+    let quote: string | null = null;
+    while (gt < n) {
+      const ch = raw[gt];
+      if (quote) {
+        if (ch === quote) quote = null;
+      } else if (ch === '"' || ch === "'") {
+        quote = ch;
+      } else if (ch === '>') {
+        break;
+      }
+      gt++;
+    }
+    if (gt >= n) break;
+
+    const tagContent = raw.slice(lt + 1, gt).trim();
+    i = gt + 1;
+    if (!tagContent) continue;
+
+    // Closing tag
+    if (tagContent.startsWith('/')) {
+      const closeName = tagContent.slice(1).trim().toLowerCase();
+      if (skipDepth > 0) {
+        skipDepth--;
+      } else if (ALLOWED_SVG_TAGS.has(closeName) && openStack[openStack.length - 1] === closeName) {
+        openStack.pop();
+        out.push(`</${closeName}>`);
+      }
+      continue;
+    }
+
+    const selfClosing = tagContent.endsWith('/');
+    const body = selfClosing ? tagContent.slice(0, -1).trim() : tagContent;
+    const nameMatch = /^([A-Za-z][A-Za-z0-9:_-]*)/.exec(body);
+    if (!nameMatch) continue;
+
+    const tagName = nameMatch[1].toLowerCase();
+    const localTag = tagName.includes(':') ? tagName.slice(tagName.indexOf(':') + 1) : tagName;
+
+    if (skipDepth > 0) {
+      if (!selfClosing && DROP_SUBTREE_TAGS.has(localTag)) skipDepth++;
+      continue;
+    }
+
+    if (DROP_SUBTREE_TAGS.has(localTag)) {
+      if (!selfClosing) skipDepth++;
+      continue;
+    }
+
+    if (!ALLOWED_SVG_TAGS.has(localTag)) {
+      // Unwrap unknown non-dangerous containers (e.g., <a>, <switch>) while keeping valid geometry children
+      continue;
+    }
+
+    // Parse attributes strictly against ALLOWED_SVG_ATTRS
+    const attrSource = body.slice(nameMatch[0].length);
+    const attrs: string[] = [];
+    const attrRe = /([A-Za-z_:][A-Za-z0-9_.:-]*)\s*=\s*(?:"([^"]*)"|'([^']*)')/g;
+    let m: RegExpExecArray | null;
+    while ((m = attrRe.exec(attrSource)) !== null) {
+      const rawAttrName = m[1];
+      const attrLower = rawAttrName.toLowerCase();
+      const attrVal = (m[2] ?? m[3] ?? '').trim();
+
+      if (attrLower === 'href' || attrLower === 'xlink:href') {
+        // Only permit local SVG fragment references (#id) for <use>
+        if (localTag === 'use' && LOCAL_FRAGMENT_RE.test(attrVal)) {
+          attrs.push(`href="${escapeXmlAttr(attrVal)}"`);
+        }
+        continue;
+      }
+
+      if (!ALLOWED_SVG_ATTRS.has(attrLower)) continue;
+
+      if (attrLower === 'style') {
+        const cleanStyle = sanitizeInlineStyle(attrVal);
+        if (cleanStyle) attrs.push(`style="${escapeXmlAttr(cleanStyle)}"`);
+        continue;
+      }
+
+      if (attrLower === 'xmlns') {
+        if (attrVal === 'http://www.w3.org/2000/svg') {
+          attrs.push('xmlns="http://www.w3.org/2000/svg"');
+        }
+        continue;
+      }
+
+      // Preserve canonical SVG attribute casing for viewBox
+      const outName = attrLower === 'viewbox' ? 'viewBox' : attrLower;
+      attrs.push(`${outName}="${escapeXmlAttr(attrVal)}"`);
+    }
+
+    const attrStr = attrs.length > 0 ? ` ${attrs.join(' ')}` : '';
+    if (selfClosing) {
+      out.push(`<${localTag}${attrStr}/>`);
+    } else {
+      openStack.push(localTag);
+      out.push(`<${localTag}${attrStr}>`);
+    }
+  }
+
+  while (openStack.length > 0) {
+    out.push(`</${openStack.pop()}>`);
+  }
+
+  return out.join('').trim();
+}
+
+/**
+ * Sanitizes user-supplied SVG markup using DOMPurify (when running in a browser DOM)
+ * combined with a strict SVG geometry tag/attribute allowlist.
+ */
+export function sanitizeSvgMarkup(raw: string): string {
+  if (typeof raw !== 'string' || !raw.trim()) return '';
+
+  let sanitized = raw;
+  if (typeof window !== 'undefined' && DOMPurify.isSupported) {
+    sanitized = DOMPurify.sanitize(raw, {
+      USE_PROFILES: { svg: true, svgFilters: false },
+      FORBID_TAGS: ['foreignObject', 'script', 'iframe', 'object', 'embed', 'a', 'image'],
+      FORBID_ATTR: ['src', 'xlink:href'],
+      ALLOWED_URI_REGEXP: /^#[A-Za-z_][A-Za-z0-9_.:-]*$/,
+    });
+  }
+
+  return reconstructAllowlistedSvg(sanitized);
+}
+
+/**
+ * Converts sanitized SVG markup into a safe data URL for rendering inside <img> tags,
  * where browsers strictly disallow script execution.
  */
 export function svgToPreviewDataUrl(svgMarkup: string, tintColor = '#e2e8f0'): string {
   const safe = sanitizeSvgMarkup(svgMarkup);
   if (!safe) return '';
-  // Inject a default currentColor / fill tint on root <svg> so monochrome dark icons show cleanly on dark UI
-  const tinted = safe.replace(
-    /<svg\b([^>]*)>/i,
-    (_m, attrs: string) =>
-      `<svg${attrs} style="color:${tintColor};fill:${tintColor};stroke:${tintColor}">`
-  );
+  const color = safeColor(tintColor, '#e2e8f0');
+  const openEnd = safe.indexOf('>');
+  if (openEnd === -1 || !safe.toLowerCase().startsWith('<svg')) return '';
+  const tinted = `${safe.slice(0, openEnd)} style="color:${color};fill:${color};stroke:${color}"${safe.slice(openEnd)}`;
   return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(tinted)}`;
 }
 

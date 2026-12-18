@@ -23,6 +23,7 @@
     "build:linux": "npm run notices && npm run build && electron-builder --linux AppImage deb --x64 --config electron-builder.json --publish never"
   },
   "dependencies": {
+    "dompurify": "^3.5.1",
     "fflate": "^0.8.2",
     "lucide-react": "^0.511.0",
     "manifold-3d": "^3.0.0",
@@ -33,6 +34,7 @@
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.1.0",
+    "@types/dompurify": "^3.0.5",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
     "@types/three": "^0.174.0",
@@ -43,5 +45,10 @@
     "tsx": "^4.19.3",
     "typescript": "^5.8.2",
     "vite": "^6.2.0"
+  },
+  "overrides": {
+    "tar": "^8.0.2",
+    "semver": "^7.8.6",
+    "minimatch@>=7 <11.0.8": "^11.0.8"
   }
 }

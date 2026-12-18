@@ -62,6 +62,11 @@ const sections = [
     body: readText('node_modules/fflate/LICENSE'),
   },
   {
+    title: `DOMPurify (${readVersion('dompurify')}) — Apache License 2.0 / MPL-2.0`,
+    url: 'https://github.com/cure53/DOMPurify',
+    body: readText('node_modules/dompurify/LICENSE'),
+  },
+  {
     title: `opentype.js (${readVersion('opentype.js')}) — MIT License`,
     url: 'https://opentype.js.org/',
     body: readText('node_modules/opentype.js/LICENSE'),
