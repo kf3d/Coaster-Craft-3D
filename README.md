@@ -41,6 +41,17 @@ npm run build:win:installer  # Windows x64 NSIS & portable (.exe)
 npm run build:linux          # Linux x64 (.AppImage & .deb)
 ```
 
+### Packaging Native Mobile Apps (Capacitor)
+
+```bash
+npm run cap:sync             # Build dist/ and sync Android & iOS native projects
+npm run cap:android          # Sync and open android/ in Android Studio (.apk / .aab)
+npm run cap:ios              # Sync and open ios/App/App.xcodeproj in Xcode (.ipa / TestFlight / App Store)
+npm run build:android:apk    # Build a sideloadable Android .apk via Gradle (requires JDK 21 + Android SDK)
+```
+
+Sideloadable Android `.apk` packages are also built automatically in GitHub Actions (`.github/workflows/android.yml` and `.github/workflows/release.yml`).
+
 ## Support
 
 If you find CoasterCraft 3D useful: [Buy me a coffee](https://buymeacoffee.com/kevin_b)

@@ -20,9 +20,16 @@
     "build:mac": "npm run notices && npm run build && electron-builder --mac dmg zip --arm64 --x64 --config electron-builder.json --publish never",
     "build:win:portable": "npm run notices && npm run build && electron-builder --win zip --x64 --config electron-builder.json -c.win.signAndEditExecutable=false --publish never",
     "build:win:installer": "npm run notices && npm run build && electron-builder --win nsis portable zip --x64 --config electron-builder.json --publish never",
-    "build:linux": "npm run notices && npm run build && electron-builder --linux AppImage deb --x64 --config electron-builder.json --publish never"
+    "build:linux": "npm run notices && npm run build && electron-builder --linux AppImage deb --x64 --config electron-builder.json --publish never",
+    "cap:sync": "npm run build && cap sync",
+    "cap:android": "npm run build && cap sync android && cap open android",
+    "cap:ios": "npm run build && cap sync ios && cap open ios",
+    "build:android:apk": "npm run build && cap sync android && cd android && ./gradlew assembleDebug"
   },
   "dependencies": {
+    "@capacitor/core": "^9.2.0",
+    "@capacitor/filesystem": "^9.0.0",
+    "@capacitor/share": "^9.0.2",
     "dompurify": "^3.5.1",
     "fflate": "^0.8.2",
     "lucide-react": "^0.511.0",
@@ -33,6 +40,9 @@
     "three": "^0.174.0"
   },
   "devDependencies": {
+    "@capacitor/android": "^9.2.0",
+    "@capacitor/cli": "^9.2.0",
+    "@capacitor/ios": "^9.2.0",
     "@tailwindcss/vite": "^4.1.0",
     "@types/dompurify": "^3.0.5",
     "@types/react": "^19.0.0",

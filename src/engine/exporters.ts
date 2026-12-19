@@ -1,3 +1,6 @@
+import { Capacitor } from '@capacitor/core';
+import { Directory, Filesystem } from '@capacitor/filesystem';
+import { Share } from '@capacitor/share';
 import { zipSync } from 'fflate';
 import type { CoasterConfig, MeshPart } from '../types/coaster';
 import { buildUnifiedStlMesh } from './coasterBuilder';
@@ -16,6 +19,17 @@ export function sanitizeFilename(name: string): string {
 
 export type ExportOutcome = 'downloaded' | 'shared' | 'cancelled';
 
+async function blobToBase64(blob: Blob): Promise<string> {
+  const bytes = new Uint8Array(await blob.arrayBuffer());
+  const chunkSize = 0x8000;
+  let binary = '';
+  for (let i = 0; i < bytes.length; i += chunkSize) {
+    const chunk = bytes.subarray(i, i + chunkSize);
+    binary += String.fromCharCode(...chunk);
+  }
+  return btoa(binary);
+}
+
 function isMobileShareEnvironment(): boolean {
   if (typeof window === 'undefined' || typeof navigator === 'undefined') return false;
   if ('coasterDesktop' in window && window.coasterDesktop) return false;
@@ -26,7 +40,31 @@ function isMobileShareEnvironment(): boolean {
 }
 
 async function triggerDownload(blob: Blob, filename: string): Promise<ExportOutcome> {
-  // On phones & tablets, use the native OS Share Sheet when supported so users
+  // Native Capacitor iOS / Android app: write to app cache & launch native OS Share Sheet
+  if (Capacitor.isNativePlatform()) {
+    const base64 = await blobToBase64(blob);
+    const written = await Filesystem.writeFile({
+      path: filename,
+      data: base64,
+      directory: Directory.Cache,
+    });
+    try {
+      await Share.share({
+        title: filename,
+        dialogTitle: 'Export Coaster File',
+        files: [written.uri],
+      });
+      return 'shared';
+    } catch (err) {
+      const msg = err instanceof Error ? err.message.toLowerCase() : String(err).toLowerCase();
+      if (msg.includes('cancel')) {
+        return 'cancelled';
+      }
+      throw err;
+    }
+  }
+
+  // On mobile web browsers, use the native OS Share Sheet when supported so users
   // can Save to Files, AirDrop, or share straight to Google Drive / slicers.
   if (
     isMobileShareEnvironment() &&

@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">CoasterCraft 3D</string>
+    <string name="title_activity_main">CoasterCraft 3D</string>
+    <string name="package_name">com.coastercraft.studio</string>
+    <string name="custom_url_scheme">com.coastercraft.studio</string>
+</resources>

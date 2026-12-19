@@ -1,5 +1,6 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
+import { Capacitor } from '@capacitor/core';
 import App from './App';
 import './index.css';
 
@@ -53,10 +54,11 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
   </React.StrictMode>
 );
 
-// Register offline PWA Service Worker on HTTPS/localhost (skip Electron app:// scheme)
+// Register offline PWA Service Worker on HTTPS/localhost web (skip Electron & native Capacitor)
 if (
   import.meta.env.PROD &&
   typeof window !== 'undefined' &&
+  !Capacitor.isNativePlatform() &&
   'serviceWorker' in navigator &&
   (window.location.protocol === 'https:' ||
     window.location.hostname === 'localhost' ||

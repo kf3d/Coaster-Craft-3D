@@ -109,7 +109,7 @@ function sdCompassStar(px, py, outerR, innerR) {
   return ax >= ay ? d2 : d1;
 }
 
-function renderCoasterIcon(size, { fullBleed = false } = {}) {
+function renderCoasterIcon(size, { fullBleed = false, transparentPlate = false, coasterScale = 1 } = {}) {
   const rgba = Buffer.alloc(size * size * 4);
   const s = size / 1024;
   const aa = 1.5;
@@ -117,15 +117,17 @@ function renderCoasterIcon(size, { fullBleed = false } = {}) {
   for (let y = 0; y < size; y++) {
     for (let x = 0; x < size; x++) {
       const idx = (y * size + x) * 4;
-      const ux = (x + 0.5) / s;
-      const uy = (y + 0.5) / s;
-      const cx = ux - 512;
-      const cy = uy - 512;
+      const rawUx = (x + 0.5) / s;
+      const rawUy = (y + 0.5) / s;
+      const cx = rawUx - 512;
+      const cy = rawUy - 512;
 
-      // 1. Dark app plate (rounded square for desktop, full-bleed for iOS & Android maskable)
+      // 1. Dark app plate (rounded square for desktop, full-bleed for iOS & maskable, transparent for Android adaptive foreground)
       let aPlate = 1;
-      if (fullBleed) {
-        const grad = clamp((ux + uy) / 2048, 0, 1);
+      if (transparentPlate) {
+        aPlate = 1;
+      } else if (fullBleed) {
+        const grad = clamp((rawUx + rawUy) / 2048, 0, 1);
         const r = 24 + (9 - 24) * grad;
         const g = 34 + (13 - 34) * grad;
         const b = 54 + (22 - 54) * grad;
@@ -134,7 +136,7 @@ function renderCoasterIcon(size, { fullBleed = false } = {}) {
         const dPlate = sdRoundedBox(cx, cy, 448, 448, 200);
         aPlate = 1 - smoothstep(-aa, aa, dPlate);
         if (aPlate > 0) {
-          const grad = clamp((ux + uy) / 2048, 0, 1);
+          const grad = clamp((rawUx + rawUy) / 2048, 0, 1);
           const r = 24 + (9 - 24) * grad;
           const g = 34 + (13 - 34) * grad;
           const b = 54 + (22 - 54) * grad;
@@ -145,6 +147,10 @@ function renderCoasterIcon(size, { fullBleed = false } = {}) {
           blendOver(rgba, idx, 62, 82, 114, aBorder);
         }
       }
+
+      // Apply optional inner coaster scale (used for Android adaptive icon safe zone)
+      const ux = 512 + (rawUx - 512) / coasterScale;
+      const uy = 512 + (rawUy - 512) / coasterScale;
 
       // 2. Coaster drop shadow
       const dShadow = Math.hypot(ux - 512, uy - 542) - 330;
@@ -304,6 +310,45 @@ fs.writeFileSync(
   renderCoasterIcon(512, { fullBleed: true })
 );
 
+// Native iOS AppIcon (1024x1024 opaque full-bleed for Xcode / App Store)
+const iosAppIconPath = path.join(
+  rootDir,
+  'ios',
+  'App',
+  'App',
+  'Assets.xcassets',
+  'AppIcon.appiconset',
+  'AppIcon-512@2x.png'
+);
+if (fs.existsSync(path.dirname(iosAppIconPath))) {
+  fs.writeFileSync(iosAppIconPath, renderCoasterIcon(1024, { fullBleed: true }));
+}
+
+// Native Android mipmap icons (legacy square, round, and adaptive foreground)
+const androidResDir = path.join(rootDir, 'android', 'app', 'src', 'main', 'res');
+if (fs.existsSync(androidResDir)) {
+  const androidDensities = [
+    { dir: 'mipmap-mdpi', launcher: 48, foreground: 108 },
+    { dir: 'mipmap-hdpi', launcher: 72, foreground: 162 },
+    { dir: 'mipmap-xhdpi', launcher: 96, foreground: 216 },
+    { dir: 'mipmap-xxhdpi', launcher: 144, foreground: 324 },
+    { dir: 'mipmap-xxxhdpi', launcher: 192, foreground: 432 },
+  ];
+  for (const { dir, launcher, foreground } of androidDensities) {
+    const targetDir = path.join(androidResDir, dir);
+    if (!fs.existsSync(targetDir)) continue;
+    fs.writeFileSync(path.join(targetDir, 'ic_launcher.png'), renderCoasterIcon(launcher));
+    fs.writeFileSync(
+      path.join(targetDir, 'ic_launcher_round.png'),
+      renderCoasterIcon(launcher, { fullBleed: true })
+    );
+    fs.writeFileSync(
+      path.join(targetDir, 'ic_launcher_foreground.png'),
+      renderCoasterIcon(foreground, { transparentPlate: true, coasterScale: 0.72 })
+    );
+  }
+}
+
 console.log(
-  '[icons] Generated desktop icons (build/) and mobile PWA icons (public/)'
+  '[icons] Generated desktop (build/), PWA (public/), Android (android/), and iOS (ios/) icons'
 );

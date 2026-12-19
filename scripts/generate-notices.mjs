@@ -82,6 +82,11 @@ const sections = [
     body: readText('node_modules/tailwindcss/LICENSE'),
   },
   {
+    title: `Capacitor (@capacitor/core ${readVersion('@capacitor/core')}, @capacitor/filesystem ${readVersion('@capacitor/filesystem')}, @capacitor/share ${readVersion('@capacitor/share')}) — MIT License`,
+    url: 'https://capacitorjs.com/',
+    body: readText('node_modules/@capacitor/core/LICENSE'),
+  },
+  {
     title: 'MgOpen Typefaces (Helvetiker, Optimer, Gentilis typeface.json) — MAGENTA Ltd. Font License',
     url: 'https://threejs.org/ (bundled via three/examples/fonts/)',
     body: readText('node_modules/three/examples/fonts/LICENSE'),
