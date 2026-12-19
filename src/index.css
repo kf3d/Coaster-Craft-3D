@@ -9,11 +9,31 @@
   body,
   #root {
     height: 100%;
+    height: 100dvh;
     margin: 0;
     padding: 0;
     overflow: hidden;
+    overscroll-behavior: none;
+    -webkit-tap-highlight-color: transparent;
     font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   }
+}
+
+.safe-top {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+
+.safe-bottom {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
 }
 
 /* Custom sleek scrollbars for studio panels */
@@ -65,4 +85,21 @@ input[type='range']::-webkit-slider-thumb {
 input[type='range']::-webkit-slider-thumb:hover {
   transform: scale(1.12);
   background: #fbbf24;
+}
+
+/* Larger touch targets for range sliders on phones & tablets */
+@media (pointer: coarse) {
+  input[type='range'] {
+    min-height: 28px;
+  }
+
+  input[type='range']::-webkit-slider-runnable-track {
+    height: 6px;
+  }
+
+  input[type='range']::-webkit-slider-thumb {
+    height: 22px;
+    width: 22px;
+    margin-top: -8px;
+  }
 }

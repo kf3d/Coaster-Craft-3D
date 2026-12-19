@@ -10,6 +10,8 @@ import {
   Grid3X3,
   Layers,
   Loader2,
+  Maximize2,
+  Minimize2,
   RotateCcw,
   Upload,
 } from 'lucide-react';
@@ -22,6 +24,8 @@ interface CoasterViewportProps {
   stats: BuildStats | null;
   isBuilding: boolean;
   onDropSvgFile: (file: File) => void;
+  isMobileExpanded?: boolean;
+  onToggleMobileExpand?: () => void;
 }
 
 export const CoasterViewport: React.FC<CoasterViewportProps> = ({
@@ -29,6 +33,8 @@ export const CoasterViewport: React.FC<CoasterViewportProps> = ({
   stats,
   isBuilding,
   onDropSvgFile,
+  isMobileExpanded = false,
+  onToggleMobileExpand,
 }) => {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const sceneRef = useRef<THREE.Scene | null>(null);
@@ -74,6 +80,7 @@ export const CoasterViewport: React.FC<CoasterViewportProps> = ({
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.08;
+    renderer.domElement.style.touchAction = 'none';
     container.appendChild(renderer.domElement);
 
     const controls = new OrbitControls(camera, renderer.domElement);
@@ -92,7 +99,8 @@ export const CoasterViewport: React.FC<CoasterViewportProps> = ({
     const keyLight = new THREE.DirectionalLight('#fff8eb', 1.85);
     keyLight.position.set(80, 160, 95);
     keyLight.castShadow = true;
-    keyLight.shadow.mapSize.set(2048, 2048);
+    const shadowSize = window.innerWidth < 768 ? 1024 : 2048;
+    keyLight.shadow.mapSize.set(shadowSize, shadowSize);
     keyLight.shadow.camera.near = 20;
     keyLight.shadow.camera.far = 400;
     const d = 100;
@@ -322,19 +330,22 @@ export const CoasterViewport: React.FC<CoasterViewportProps> = ({
 
   return (
     <div
-      className="relative flex-1 h-full overflow-hidden bg-[#0c111b] select-none"
+      className="relative flex-1 w-full h-full min-h-0 overflow-hidden bg-[#0c111b] select-none"
       onDragOver={handleDragOver}
       onDragLeave={handleDragLeave}
       onDrop={handleDrop}
     >
       {/* 3D Canvas mount */}
-      <div ref={containerRef} className="w-full h-full cursor-grab active:cursor-grabbing" />
+      <div
+        ref={containerRef}
+        className="w-full h-full touch-none cursor-grab active:cursor-grabbing"
+      />
 
       {/* Top-Left Print Readiness Telemetry HUD */}
       {stats && (
-        <div className="pointer-events-none absolute top-4 left-4 flex flex-col gap-2 max-w-sm">
-          <div className="pointer-events-auto flex flex-wrap items-center gap-2 rounded-xl bg-slate-900/85 backdrop-blur-md border border-slate-700/70 px-3 py-2 shadow-xl">
-            <div className="flex items-center gap-1.5 text-xs font-semibold">
+        <div className="pointer-events-none absolute top-2.5 left-2.5 sm:top-4 sm:left-4 flex flex-col gap-1.5 sm:gap-2 max-w-[calc(100%-3.5rem)] sm:max-w-sm">
+          <div className="pointer-events-auto flex flex-wrap items-center gap-1.5 sm:gap-2 rounded-xl bg-slate-900/85 backdrop-blur-md border border-slate-700/70 px-2.5 py-1.5 sm:px-3 sm:py-2 shadow-xl">
+            <div className="flex items-center gap-1 text-[11px] sm:text-xs font-semibold">
               {stats.isManifold ? (
                 <>
                   <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400" />
@@ -348,21 +359,21 @@ export const CoasterViewport: React.FC<CoasterViewportProps> = ({
               )}
             </div>
             <span className="text-slate-600">|</span>
-            <span className="font-mono text-[11px] text-slate-300">
+            <span className="font-mono text-[10px] sm:text-[11px] text-slate-300">
               {stats.boundingBoxMm[0]} × {stats.boundingBoxMm[1]} × {stats.boundingBoxMm[2]} mm
             </span>
-            <span className="text-slate-600">|</span>
-            <span className="font-mono text-[11px] text-slate-300">
+            <span className="hidden sm:inline text-slate-600">|</span>
+            <span className="hidden sm:inline font-mono text-[11px] text-slate-300">
               ~{stats.estimatedGramsPla} g PLA
             </span>
             <span className="text-slate-600">|</span>
-            <span className="text-[11px] text-amber-300/90 font-medium">
+            <span className="text-[10px] sm:text-[11px] text-amber-300/90 font-medium">
               {stats.partCount} {stats.partCount === 1 ? 'part' : 'parts'}
             </span>
           </div>
 
           {stats.warnings.length > 0 && (
-            <div className="pointer-events-auto rounded-lg bg-amber-950/80 backdrop-blur-md border border-amber-500/40 px-3 py-1.5 text-[11px] text-amber-200 space-y-0.5 shadow-lg">
+            <div className="pointer-events-auto rounded-lg bg-amber-950/80 backdrop-blur-md border border-amber-500/40 px-2.5 py-1.5 sm:px-3 text-[10px] sm:text-[11px] text-amber-200 space-y-0.5 shadow-lg">
               {stats.warnings.map((w, i) => (
                 <div key={i} className="flex items-start gap-1.5">
                   <AlertTriangle className="h-3.5 w-3.5 text-amber-400 shrink-0 mt-0.5" />
@@ -374,66 +385,83 @@ export const CoasterViewport: React.FC<CoasterViewportProps> = ({
         </div>
       )}
 
-      {/* Building Indicator */}
-      {isBuilding && (
-        <div className="pointer-events-none absolute top-4 right-4 flex items-center gap-2 rounded-full bg-slate-900/90 border border-amber-500/40 px-3 py-1.5 text-xs text-amber-300 shadow-lg backdrop-blur-md">
-          <Loader2 className="h-3.5 w-3.5 animate-spin" />
-          <span>Updating 3D geometry…</span>
-        </div>
-      )}
+      {/* Top-Right Status & Mobile Expand Toggle */}
+      <div className="absolute top-2.5 right-2.5 sm:top-4 sm:right-4 flex items-center gap-1.5">
+        {isBuilding && (
+          <div className="pointer-events-none flex items-center gap-1.5 rounded-full bg-slate-900/90 border border-amber-500/40 px-2.5 py-1 sm:px-3 sm:py-1.5 text-[11px] sm:text-xs text-amber-300 shadow-lg backdrop-blur-md">
+            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            <span className="hidden sm:inline">Updating 3D geometry…</span>
+          </div>
+        )}
+        {onToggleMobileExpand && (
+          <button
+            type="button"
+            onClick={onToggleMobileExpand}
+            aria-label={isMobileExpanded ? 'Show controls panel' : 'Expand 3D preview'}
+            title={isMobileExpanded ? 'Show controls panel' : 'Expand 3D preview'}
+            className="md:hidden p-2 rounded-xl bg-slate-900/85 hover:bg-slate-800 border border-slate-700/80 text-slate-200 shadow-lg backdrop-blur-md"
+          >
+            {isMobileExpanded ? (
+              <Minimize2 className="h-4 w-4 text-amber-300" />
+            ) : (
+              <Maximize2 className="h-4 w-4" />
+            )}
+          </button>
+        )}
+      </div>
 
       {/* Bottom-Center Viewport Controls */}
-      <div className="absolute bottom-5 left-1/2 -translate-x-1/2 flex items-center gap-1.5 rounded-2xl bg-slate-900/90 backdrop-blur-md border border-slate-700/80 p-1.5 shadow-2xl">
+      <div className="absolute bottom-2.5 sm:bottom-5 left-1/2 -translate-x-1/2 max-w-[calc(100%-1rem)] overflow-x-auto no-scrollbar flex items-center gap-1 sm:gap-1.5 rounded-2xl bg-slate-900/90 backdrop-blur-md border border-slate-700/80 p-1 sm:p-1.5 shadow-2xl">
         {(['iso', 'top', 'side', 'bottom'] as CameraPreset[]).map((preset) => (
           <button
             key={preset}
             type="button"
             onClick={() => setCameraView(preset)}
-            className={`px-3 py-1.5 rounded-xl text-xs font-medium capitalize transition-colors ${
+            className={`shrink-0 px-2.5 sm:px-3 py-1.5 rounded-xl text-[11px] sm:text-xs font-medium capitalize transition-colors ${
               activeCam === preset
                 ? 'bg-amber-500 text-slate-950 font-semibold'
                 : 'text-slate-300 hover:bg-slate-800 hover:text-white'
             }`}
           >
-            {preset === 'iso' ? '3D View' : preset}
+            {preset === 'iso' ? '3D' : preset}
           </button>
         ))}
 
-        <div className="w-px h-5 bg-slate-700 mx-1" />
+        <div className="w-px h-5 bg-slate-700 mx-0.5 sm:mx-1 shrink-0" />
 
         <button
           type="button"
           title="Explode multi-color 3MF layers"
           onClick={() => setExploded((v) => !v)}
-          className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-medium transition-colors ${
+          className={`shrink-0 flex items-center gap-1.5 px-2 sm:px-2.5 py-1.5 rounded-xl text-[11px] sm:text-xs font-medium transition-colors ${
             exploded
               ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40'
               : 'text-slate-300 hover:bg-slate-800 hover:text-white'
           }`}
         >
           <Layers className="h-3.5 w-3.5" />
-          <span>Explode</span>
+          <span className="hidden sm:inline">Explode</span>
         </button>
 
         <button
           type="button"
           title="Toggle Wireframe"
           onClick={() => setWireframe((v) => !v)}
-          className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-medium transition-colors ${
+          className={`shrink-0 flex items-center gap-1.5 px-2 sm:px-2.5 py-1.5 rounded-xl text-[11px] sm:text-xs font-medium transition-colors ${
             wireframe
               ? 'bg-sky-500/20 text-sky-300 border border-sky-500/40'
               : 'text-slate-300 hover:bg-slate-800 hover:text-white'
           }`}
         >
           <Box className="h-3.5 w-3.5" />
-          <span>Wire</span>
+          <span className="hidden sm:inline">Wire</span>
         </button>
 
         <button
           type="button"
           title="Toggle 200mm Build Plate Grid"
           onClick={() => setShowBed((v) => !v)}
-          className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-medium transition-colors ${
+          className={`shrink-0 flex items-center gap-1.5 px-2 sm:px-2.5 py-1.5 rounded-xl text-xs font-medium transition-colors ${
             showBed
               ? 'bg-slate-800 text-slate-200'
               : 'text-slate-400 hover:bg-slate-800 hover:text-white'
@@ -446,7 +474,7 @@ export const CoasterViewport: React.FC<CoasterViewportProps> = ({
           type="button"
           title="Reset Camera"
           onClick={() => setCameraView('iso')}
-          className="p-1.5 rounded-xl text-slate-400 hover:bg-slate-800 hover:text-white transition-colors"
+          className="shrink-0 p-1.5 rounded-xl text-slate-400 hover:bg-slate-800 hover:text-white transition-colors"
         >
           <RotateCcw className="h-3.5 w-3.5" />
         </button>

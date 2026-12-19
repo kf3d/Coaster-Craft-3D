@@ -131,6 +131,7 @@ export default function App() {
     mode: 'add',
   });
   const [exportMenuOpen, setExportMenuOpen] = useState(false);
+  const [mobileViewportExpanded, setMobileViewportExpanded] = useState(false);
   const [hideSplashOnStartup, setHideSplashOnStartup] = useState<boolean>(() => {
     try {
       return window.localStorage.getItem(SPLASH_HIDE_KEY) === '1';
@@ -235,10 +236,15 @@ export default function App() {
     return desktop.onOpenProjectFile(applyProjectPayload);
   }, [commitConfig, showToast]);
 
-  // Debounced live 3D Manifold build
+  // Debounced live 3D Manifold build (slightly longer debounce on phones for smooth slider drags)
   useEffect(() => {
     const reqId = ++buildCounterRef.current;
     setIsBuilding(true);
+    const debounceMs =
+      typeof window !== 'undefined' &&
+      (window.innerWidth < 768 || window.matchMedia?.('(pointer: coarse)').matches)
+        ? 120
+        : 65;
 
     const timer = window.setTimeout(async () => {
       try {
@@ -254,7 +260,7 @@ export default function App() {
           showToast('Could not build geometry for the current SVG/settings.');
         }
       }
-    }, 65);
+    }, debounceMs);
 
     return () => window.clearTimeout(timer);
   }, [config, showToast]);
@@ -476,16 +482,19 @@ export default function App() {
   };
 
   // Export Handlers
-  const handleExport3mf = () => {
+  const handleExport3mf = async () => {
     if (!buildResult || buildResult.parts.length === 0) return;
     setIsExporting('3mf');
     try {
-      exportMultiColor3mf(buildResult.parts, config.projectName);
-      showToast(
-        `Exported ${sanitizeFilename(config.projectName)}.3mf (${buildResult.parts.length} ${
-          buildResult.parts.length === 1 ? 'part' : 'multi-color parts'
-        })`
-      );
+      const outcome = await exportMultiColor3mf(buildResult.parts, config.projectName);
+      if (outcome !== 'cancelled') {
+        const verb = outcome === 'shared' ? 'Shared' : 'Exported';
+        showToast(
+          `${verb} ${sanitizeFilename(config.projectName)}.3mf (${buildResult.parts.length} ${
+            buildResult.parts.length === 1 ? 'part' : 'multi-color parts'
+          })`
+        );
+      }
     } finally {
       setIsExporting(null);
       setExportMenuOpen(false);
@@ -495,8 +504,11 @@ export default function App() {
   const handleExportStl = async () => {
     setIsExporting('stl');
     try {
-      await exportUnifiedStl(config);
-      showToast(`Exported watertight ${sanitizeFilename(config.projectName)}.stl`);
+      const outcome = await exportUnifiedStl(config);
+      if (outcome !== 'cancelled') {
+        const verb = outcome === 'shared' ? 'Shared' : 'Exported';
+        showToast(`${verb} watertight ${sanitizeFilename(config.projectName)}.stl`);
+      }
     } catch (err) {
       console.error(err);
       showToast('STL export failed. Please try again.');
@@ -506,22 +518,28 @@ export default function App() {
     }
   };
 
-  const handleExportPartsZip = () => {
+  const handleExportPartsZip = async () => {
     if (!buildResult || buildResult.parts.length === 0) return;
     setIsExporting('zip');
     try {
-      exportSeparateStlsZip(buildResult.parts, config.projectName);
-      showToast(`Exported ${buildResult.parts.length} separate STL files (.zip)`);
+      const outcome = await exportSeparateStlsZip(buildResult.parts, config.projectName);
+      if (outcome !== 'cancelled') {
+        const verb = outcome === 'shared' ? 'Shared' : 'Exported';
+        showToast(`${verb} ${buildResult.parts.length} separate STL files (.zip)`);
+      }
     } finally {
       setIsExporting(null);
       setExportMenuOpen(false);
     }
   };
 
-  const handleSaveProjectJson = () => {
-    exportProjectJson(config);
+  const handleSaveProjectJson = async () => {
+    const outcome = await exportProjectJson(config);
     setExportMenuOpen(false);
-    showToast('Saved coaster project file (.json)');
+    if (outcome !== 'cancelled') {
+      const verb = outcome === 'shared' ? 'Shared' : 'Saved';
+      showToast(`${verb} coaster project file (.json)`);
+    }
   };
 
   const handleLoadProjectJson = async (file: File | undefined) => {
@@ -546,169 +564,200 @@ export default function App() {
   };
 
   return (
-    <div className="flex flex-col h-screen w-screen bg-slate-950 text-slate-100 overflow-hidden">
+    <div className="flex flex-col h-[100dvh] w-screen bg-slate-950 text-slate-100 overflow-hidden">
       {/* TOP HEADER BAR */}
-      <header className="h-14 shrink-0 flex items-center justify-between gap-3 px-4 bg-slate-900/95 border-b border-slate-800 z-20">
-        {/* Brand + Project Name */}
-        <div className="flex items-center gap-3 min-w-0">
-          <div className="flex items-center gap-2 shrink-0">
-            <div className="h-8 w-8 rounded-xl bg-gradient-to-br from-amber-400 to-orange-600 flex items-center justify-center shadow-lg shadow-amber-500/20">
-              <Shapes className="h-4.5 w-4.5 text-slate-950 stroke-[2.4]" />
-            </div>
-            <div className="leading-tight hidden sm:block">
-              <div className="text-sm font-bold tracking-tight text-white">
-                CoasterCraft <span className="text-amber-400">3D</span>
+      <header className="safe-top shrink-0 bg-slate-900/95 border-b border-slate-800 z-20">
+        <div className="h-13 sm:h-14 flex items-center justify-between gap-2 sm:gap-3 px-2.5 sm:px-4">
+          {/* Brand + Project Name + Undo/Redo */}
+          <div className="flex items-center gap-1.5 sm:gap-3 min-w-0 flex-1">
+            <div className="flex items-center gap-2 shrink-0">
+              <div className="h-7 w-7 sm:h-8 sm:w-8 rounded-xl bg-gradient-to-br from-amber-400 to-orange-600 flex items-center justify-center shadow-lg shadow-amber-500/20">
+                <Shapes className="h-4 w-4 sm:h-4.5 sm:w-4.5 text-slate-950 stroke-[2.4]" />
               </div>
-              <div className="text-[10px] text-slate-400">STL & Multi-Color 3MF Studio</div>
+              <div className="leading-tight hidden lg:block">
+                <div className="text-sm font-bold tracking-tight text-white">
+                  CoasterCraft <span className="text-amber-400">3D</span>
+                </div>
+                <div className="text-[10px] text-slate-400">STL & Multi-Color 3MF Studio</div>
+              </div>
+            </div>
+
+            <div className="h-5 w-px bg-slate-800 hidden lg:block" />
+
+            <input
+              type="text"
+              value={config.projectName}
+              onChange={(e) =>
+                dispatchHistory({
+                  type: 'SET_SILENT',
+                  updater: (prev) => ({ ...prev, projectName: e.target.value }),
+                })
+              }
+              aria-label="Project name"
+              className="min-w-0 flex-1 max-w-[135px] sm:max-w-[224px] rounded-lg bg-slate-800/70 border border-slate-700/70 hover:border-slate-600 focus:border-amber-400 focus:outline-none px-2 sm:px-2.5 py-1.5 text-xs font-medium text-slate-100 truncate"
+            />
+
+            {/* Undo / Redo (accessible on phones, tablets, and desktop) */}
+            <div className="flex items-center gap-0.5 sm:gap-1 shrink-0">
+              <button
+                type="button"
+                disabled={!canUndo}
+                onClick={handleUndo}
+                title="Undo (Ctrl/Cmd+Z)"
+                aria-label="Undo"
+                className="p-1.5 rounded-lg text-slate-400 hover:bg-slate-800 hover:text-white disabled:opacity-30 disabled:pointer-events-none"
+              >
+                <Undo2 className="h-4 w-4" />
+              </button>
+              <button
+                type="button"
+                disabled={!canRedo}
+                onClick={handleRedo}
+                title="Redo (Ctrl/Cmd+Shift+Z)"
+                aria-label="Redo"
+                className="p-1.5 rounded-lg text-slate-400 hover:bg-slate-800 hover:text-white disabled:opacity-30 disabled:pointer-events-none"
+              >
+                <Redo2 className="h-4 w-4" />
+              </button>
             </div>
           </div>
 
-          <div className="h-5 w-px bg-slate-800 hidden sm:block" />
-
-          <input
-            type="text"
-            value={config.projectName}
-            onChange={(e) =>
-              dispatchHistory({
-                type: 'SET_SILENT',
-                updater: (prev) => ({ ...prev, projectName: e.target.value }),
-              })
-            }
-            aria-label="Project name"
-            className="w-40 sm:w-56 rounded-lg bg-slate-800/70 border border-slate-700/70 hover:border-slate-600 focus:border-amber-400 focus:outline-none px-2.5 py-1.5 text-xs font-medium text-slate-100 truncate"
-          />
-
-          {/* Undo / Redo */}
-          <div className="hidden md:flex items-center gap-1">
+          {/* Support & Export Actions */}
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             <button
               type="button"
-              disabled={!canUndo}
-              onClick={handleUndo}
-              title="Undo (Ctrl/Cmd+Z)"
-              className="p-1.5 rounded-lg text-slate-400 hover:bg-slate-800 hover:text-white disabled:opacity-30 disabled:pointer-events-none"
+              onClick={() => setSplashOpen(true)}
+              title="App Overview & Support"
+              aria-label="App overview and support"
+              className="p-1.5 sm:p-2 rounded-xl bg-slate-800/80 hover:bg-slate-700 border border-slate-700/80 text-slate-300 hover:text-amber-300 transition-colors"
             >
-              <Undo2 className="h-4 w-4" />
+              <Info className="h-4 w-4" />
             </button>
-            <button
-              type="button"
-              disabled={!canRedo}
-              onClick={handleRedo}
-              title="Redo (Ctrl/Cmd+Shift+Z)"
-              className="p-1.5 rounded-lg text-slate-400 hover:bg-slate-800 hover:text-white disabled:opacity-30 disabled:pointer-events-none"
-            >
-              <Redo2 className="h-4 w-4" />
-            </button>
-          </div>
-        </div>
 
-        {/* Support & Export Actions */}
-        <div className="flex items-center gap-2 shrink-0">
-          <button
-            type="button"
-            onClick={() => setSplashOpen(true)}
-            title="App Overview & Welcome Screen"
-            className="p-2 rounded-xl bg-slate-800/80 hover:bg-slate-700 border border-slate-700/80 text-slate-300 hover:text-amber-300 transition-colors"
-          >
-            <Info className="h-4 w-4" />
-          </button>
+            <div className="hidden lg:flex">
+              <BuyMeCoffeeButton />
+            </div>
 
-          <BuyMeCoffeeButton />
-
-          <button
-            type="button"
-            disabled={isBuilding || !!isExporting || !buildResult}
-            onClick={handleExportStl}
-            className="flex items-center gap-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600/80 px-3.5 py-2 text-xs font-semibold text-slate-100 transition-colors disabled:opacity-50"
-          >
-            <Download className="h-3.5 w-3.5 text-slate-300" />
-            <span>{isExporting === 'stl' ? 'Exporting…' : 'Export STL'}</span>
-          </button>
-
-          <div className="relative flex items-center">
             <button
               type="button"
               disabled={isBuilding || !!isExporting || !buildResult}
-              onClick={handleExport3mf}
-              className="flex items-center gap-1.5 rounded-l-xl bg-amber-500 hover:bg-amber-400 px-3.5 py-2 text-xs font-bold text-slate-950 transition-colors shadow-md shadow-amber-500/20 disabled:opacity-50"
+              onClick={handleExportStl}
+              className="hidden sm:flex items-center gap-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600/80 px-3.5 py-2 text-xs font-semibold text-slate-100 transition-colors disabled:opacity-50"
             >
-              <Download className="h-3.5 w-3.5" />
-              <span>{isExporting === '3mf' ? 'Exporting…' : 'Export 3MF'}</span>
-              <span className="hidden sm:inline rounded bg-slate-950/15 px-1.5 py-0.5 text-[10px] font-bold">
-                Multi-Color
-              </span>
-            </button>
-            <button
-              type="button"
-              aria-label="More export & project options"
-              onClick={() => setExportMenuOpen((v) => !v)}
-              className="rounded-r-xl bg-amber-600 hover:bg-amber-500 border-l border-amber-700/40 px-2 py-2 text-slate-950 transition-colors"
-            >
-              <ChevronDown className="h-4 w-4" />
+              <Download className="h-3.5 w-3.5 text-slate-300" />
+              <span>{isExporting === 'stl' ? 'Exporting…' : 'Export STL'}</span>
             </button>
 
-            {exportMenuOpen && (
-              <>
-                <div
-                  className="fixed inset-0 z-30"
-                  onClick={() => setExportMenuOpen(false)}
-                />
-                <div className="absolute right-0 top-11 z-40 w-60 rounded-xl bg-slate-900 border border-slate-700 shadow-2xl p-1.5 space-y-0.5">
-                  <button
-                    type="button"
-                    onClick={handleExportPartsZip}
-                    className="w-full flex items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs text-slate-200 hover:bg-slate-800"
-                  >
-                    <FileArchive className="h-4 w-4 text-amber-400 shrink-0" />
-                    <div>
-                      <div className="font-medium">Separate STLs (.zip)</div>
-                      <div className="text-[10px] text-slate-400">
-                        One STL per color / part
+            <div className="relative flex items-center">
+              <button
+                type="button"
+                disabled={isBuilding || !!isExporting || !buildResult}
+                onClick={handleExport3mf}
+                className="flex items-center gap-1 sm:gap-1.5 rounded-l-xl bg-amber-500 hover:bg-amber-400 px-2.5 sm:px-3.5 py-2 text-xs font-bold text-slate-950 transition-colors shadow-md shadow-amber-500/20 disabled:opacity-50"
+              >
+                <Download className="h-3.5 w-3.5" />
+                <span className="sm:hidden">{isExporting === '3mf' ? '…' : '3MF'}</span>
+                <span className="hidden sm:inline">
+                  {isExporting === '3mf' ? 'Exporting…' : 'Export 3MF'}
+                </span>
+                <span className="hidden md:inline rounded bg-slate-950/15 px-1.5 py-0.5 text-[10px] font-bold">
+                  Multi-Color
+                </span>
+              </button>
+              <button
+                type="button"
+                aria-label="More export & project options"
+                onClick={() => setExportMenuOpen((v) => !v)}
+                className="rounded-r-xl bg-amber-600 hover:bg-amber-500 border-l border-amber-700/40 px-2 py-2 text-slate-950 transition-colors"
+              >
+                <ChevronDown className="h-4 w-4" />
+              </button>
+
+              {exportMenuOpen && (
+                <>
+                  <div
+                    className="fixed inset-0 z-30"
+                    onClick={() => setExportMenuOpen(false)}
+                  />
+                  <div className="absolute right-0 top-11 z-40 w-60 rounded-xl bg-slate-900 border border-slate-700 shadow-2xl p-1.5 space-y-0.5">
+                    <button
+                      type="button"
+                      disabled={isBuilding || !!isExporting || !buildResult}
+                      onClick={handleExportStl}
+                      className="sm:hidden w-full flex items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs text-slate-200 hover:bg-slate-800 disabled:opacity-50"
+                    >
+                      <Download className="h-4 w-4 text-amber-400 shrink-0" />
+                      <div>
+                        <div className="font-medium">
+                          {isExporting === 'stl' ? 'Exporting STL…' : 'Export Unified STL (.stl)'}
+                        </div>
+                        <div className="text-[10px] text-slate-400">
+                          Single watertight mesh
+                        </div>
                       </div>
-                    </div>
-                  </button>
-                  <div className="my-1 border-t border-slate-800" />
-                  <button
-                    type="button"
-                    onClick={handleSaveProjectJson}
-                    className="w-full flex items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs text-slate-200 hover:bg-slate-800"
-                  >
-                    <Save className="h-4 w-4 text-slate-400 shrink-0" />
-                    <span>Save Project (.json)</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setExportMenuOpen(false);
-                      loadJsonInputRef.current?.click();
-                    }}
-                    className="w-full flex items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs text-slate-200 hover:bg-slate-800"
-                  >
-                    <FolderOpen className="h-4 w-4 text-slate-400 shrink-0" />
-                    <span>Load Project (.json)</span>
-                  </button>
-                </div>
-              </>
-            )}
-            <input
-              ref={loadJsonInputRef}
-              type="file"
-              accept=".json"
-              className="hidden"
-              onChange={(e) => {
-                handleLoadProjectJson(e.target.files?.[0]);
-                e.target.value = '';
-              }}
-            />
+                    </button>
+                    <button
+                      type="button"
+                      disabled={isBuilding || !!isExporting || !buildResult}
+                      onClick={handleExportPartsZip}
+                      className="w-full flex items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs text-slate-200 hover:bg-slate-800 disabled:opacity-50"
+                    >
+                      <FileArchive className="h-4 w-4 text-amber-400 shrink-0" />
+                      <div>
+                        <div className="font-medium">Separate STLs (.zip)</div>
+                        <div className="text-[10px] text-slate-400">
+                          One STL per color / part
+                        </div>
+                      </div>
+                    </button>
+                    <div className="my-1 border-t border-slate-800" />
+                    <button
+                      type="button"
+                      onClick={handleSaveProjectJson}
+                      className="w-full flex items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs text-slate-200 hover:bg-slate-800"
+                    >
+                      <Save className="h-4 w-4 text-slate-400 shrink-0" />
+                      <span>Save Project (.json)</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setExportMenuOpen(false);
+                        loadJsonInputRef.current?.click();
+                      }}
+                      className="w-full flex items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs text-slate-200 hover:bg-slate-800"
+                    >
+                      <FolderOpen className="h-4 w-4 text-slate-400 shrink-0" />
+                      <span>Load Project (.json)</span>
+                    </button>
+                  </div>
+                </>
+              )}
+              <input
+                ref={loadJsonInputRef}
+                type="file"
+                accept=".json,.coaster,application/json,text/plain"
+                className="hidden"
+                onChange={(e) => {
+                  handleLoadProjectJson(e.target.files?.[0]);
+                  e.target.value = '';
+                }}
+              />
+            </div>
           </div>
         </div>
       </header>
 
-      {/* MAIN STUDIO WORKSPACE */}
-      <div className="flex-1 flex min-h-0 overflow-hidden">
-        {/* LEFT INSPECTOR SIDEBAR */}
-        <aside className="w-[355px] sm:w-[375px] shrink-0 flex flex-col bg-slate-900/90 border-r border-slate-800 min-h-0">
+      {/* MAIN STUDIO WORKSPACE (Vertical split on phones, side-by-side on md+) */}
+      <div className="flex-1 flex flex-col-reverse md:flex-row min-h-0 overflow-hidden">
+        {/* INSPECTOR PANEL (Bottom drawer on mobile, left sidebar on md+) */}
+        <aside
+          className={`${
+            mobileViewportExpanded ? 'hidden md:flex' : 'flex-1 md:flex-none flex'
+          } w-full md:w-[355px] lg:w-[375px] shrink-0 flex-col bg-slate-900/90 border-t md:border-t-0 md:border-r border-slate-800 min-h-0 safe-bottom`}
+        >
           {/* 3-Tab Switcher */}
-          <div className="grid grid-cols-3 gap-1 p-2.5 border-b border-slate-800 shrink-0">
+          <div className="grid grid-cols-3 gap-1 p-2 sm:p-2.5 border-b border-slate-800 shrink-0">
             <button
               type="button"
               onClick={() => setActiveTab('design')}
@@ -825,13 +874,23 @@ export default function App() {
           </div>
         </aside>
 
-        {/* INTERACTIVE 3D VIEWPORT */}
-        <CoasterViewport
-          parts={buildResult?.parts ?? []}
-          stats={buildResult?.stats ?? null}
-          isBuilding={isBuilding}
-          onDropSvgFile={handleDropSvgFile}
-        />
+        {/* INTERACTIVE 3D VIEWPORT (Top ~44% on phones, full right pane on md+) */}
+        <div
+          className={`${
+            mobileViewportExpanded
+              ? 'flex-1'
+              : 'h-[44%] min-h-[210px] shrink-0 md:h-full md:flex-1'
+          } flex min-w-0 min-h-0`}
+        >
+          <CoasterViewport
+            parts={buildResult?.parts ?? []}
+            stats={buildResult?.stats ?? null}
+            isBuilding={isBuilding}
+            onDropSvgFile={handleDropSvgFile}
+            isMobileExpanded={mobileViewportExpanded}
+            onToggleMobileExpand={() => setMobileViewportExpanded((v) => !v)}
+          />
+        </div>
       </div>
 
       {/* Welcome / Overview Splash Screen */}

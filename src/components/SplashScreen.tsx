@@ -63,18 +63,18 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 backdrop-blur-md p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 backdrop-blur-md p-3 sm:p-4"
       onClick={onClose}
       role="dialog"
       aria-modal="true"
       aria-labelledby="splash-title"
     >
       <div
-        className="w-full max-w-2xl rounded-2xl bg-slate-900 border border-slate-700/80 shadow-2xl overflow-hidden flex flex-col max-h-[90vh]"
+        className="w-full max-w-2xl rounded-2xl bg-slate-900 border border-slate-700/80 shadow-2xl overflow-hidden flex flex-col max-h-[90dvh]"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Hero Banner */}
-        <div className="relative bg-gradient-to-br from-amber-500/20 via-slate-900 to-slate-950 px-6 pt-6 pb-5 border-b border-slate-800">
+        <div className="relative bg-gradient-to-br from-amber-500/20 via-slate-900 to-slate-950 px-4 sm:px-6 pt-5 sm:pt-6 pb-4 sm:pb-5 border-b border-slate-800">
           <button
             type="button"
             onClick={onClose}
@@ -110,7 +110,7 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
         </div>
 
         {/* Body */}
-        <div className="p-6 space-y-5 overflow-y-auto">
+        <div className="p-4 sm:p-6 space-y-4 sm:space-y-5 overflow-y-auto">
           {/* Feature Grid */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             {FEATURES.map(({ icon: Icon, title, description }) => (
@@ -164,7 +164,7 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
         </div>
 
         {/* Footer Controls */}
-        <div className="px-6 py-4 bg-slate-950/70 border-t border-slate-800 flex flex-wrap items-center justify-between gap-3">
+        <div className="px-4 sm:px-6 py-3.5 sm:py-4 bg-slate-950/70 border-t border-slate-800 flex flex-wrap items-center justify-between gap-3">
           <label className="flex items-center gap-2 text-xs text-slate-400 cursor-pointer select-none hover:text-slate-300">
             <input
               type="checkbox"

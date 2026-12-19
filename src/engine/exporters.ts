@@ -14,7 +14,54 @@ export function sanitizeFilename(name: string): string {
   return cleaned || 'custom-coaster';
 }
 
-function triggerDownload(blob: Blob, filename: string): void {
+export type ExportOutcome = 'downloaded' | 'shared' | 'cancelled';
+
+function isMobileShareEnvironment(): boolean {
+  if (typeof window === 'undefined' || typeof navigator === 'undefined') return false;
+  if ('coasterDesktop' in window && window.coasterDesktop) return false;
+  const coarsePointer =
+    typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches;
+  const mobileUa = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+  return coarsePointer || mobileUa;
+}
+
+async function triggerDownload(blob: Blob, filename: string): Promise<ExportOutcome> {
+  // On phones & tablets, use the native OS Share Sheet when supported so users
+  // can Save to Files, AirDrop, or share straight to Google Drive / slicers.
+  if (
+    isMobileShareEnvironment() &&
+    typeof File !== 'undefined' &&
+    typeof navigator.share === 'function' &&
+    typeof navigator.canShare === 'function'
+  ) {
+    const candidates = [
+      new File([blob], filename, { type: blob.type || 'application/octet-stream' }),
+      new File([blob], filename, { type: 'application/octet-stream' }),
+    ];
+    for (const file of candidates) {
+      let shareable = false;
+      try {
+        shareable = navigator.canShare({ files: [file] });
+      } catch {
+        shareable = false;
+      }
+      if (!shareable) continue;
+      try {
+        await navigator.share({
+          files: [file],
+          title: filename,
+        });
+        return 'shared';
+      } catch (err) {
+        if (err instanceof DOMException && err.name === 'AbortError') {
+          return 'cancelled';
+        }
+        // Share failed (e.g. user activation expired after async STL build) — fall through to download
+        break;
+      }
+    }
+  }
+
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
@@ -22,27 +69,34 @@ function triggerDownload(blob: Blob, filename: string): void {
   document.body.appendChild(a);
   a.click();
   document.body.removeChild(a);
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  setTimeout(() => URL.revokeObjectURL(url), 10_000);
+  return 'downloaded';
 }
 
-export async function exportUnifiedStl(config: CoasterConfig): Promise<void> {
+export async function exportUnifiedStl(config: CoasterConfig): Promise<ExportOutcome> {
   const unified = await buildUnifiedStlMesh(config);
   const stlBuffer = encodeBinaryStl([unified], config.projectName);
   const blob = new Blob([stlBuffer], { type: 'application/octet-stream' });
-  triggerDownload(blob, `${sanitizeFilename(config.projectName)}.stl`);
+  return triggerDownload(blob, `${sanitizeFilename(config.projectName)}.stl`);
 }
 
-export function exportMultiColor3mf(parts: MeshPart[], projectName: string): void {
+export async function exportMultiColor3mf(
+  parts: MeshPart[],
+  projectName: string
+): Promise<ExportOutcome> {
   const data = encodeMultiColor3mf(parts, projectName);
   const bytes = new Uint8Array(data.length);
   bytes.set(data);
   const blob = new Blob([bytes.buffer], {
     type: 'application/vnd.ms-package.3dmanufacturing-3dmodel+xml',
   });
-  triggerDownload(blob, `${sanitizeFilename(projectName)}.3mf`);
+  return triggerDownload(blob, `${sanitizeFilename(projectName)}.3mf`);
 }
 
-export function exportSeparateStlsZip(parts: MeshPart[], projectName: string): void {
+export async function exportSeparateStlsZip(
+  parts: MeshPart[],
+  projectName: string
+): Promise<ExportOutcome> {
   const files: Record<string, Uint8Array> = {};
   const baseSlug = sanitizeFilename(projectName);
 
@@ -56,12 +110,12 @@ export function exportSeparateStlsZip(parts: MeshPart[], projectName: string): v
   const bytes = new Uint8Array(zipped.length);
   bytes.set(zipped);
   const blob = new Blob([bytes.buffer], { type: 'application/zip' });
-  triggerDownload(blob, `${baseSlug}-parts-stl.zip`);
+  return triggerDownload(blob, `${baseSlug}-parts-stl.zip`);
 }
 
-export function exportProjectJson(config: CoasterConfig): void {
+export async function exportProjectJson(config: CoasterConfig): Promise<ExportOutcome> {
   const blob = new Blob([JSON.stringify(config, null, 2)], {
     type: 'application/json',
   });
-  triggerDownload(blob, `${sanitizeFilename(config.projectName)}.coaster.json`);
+  return triggerDownload(blob, `${sanitizeFilename(config.projectName)}.coaster.json`);
 }

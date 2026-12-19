@@ -8,9 +8,16 @@
 - **360° Text Ring & Chemical Formulas**: Single-ring curved text that automatically resizes to fit within a 360° turn, customizable **Offset from Border (`mm`)**, leading/trailing space support, custom `.ttf`/`.otf`/`.woff` font uploads, and **Chemical Formula Mode** (`H₂O`, `C₈H₁₀N₄O₂`, `SO₄²⁻`, `→`, `⇌`, `↔`, `·`, `Δ`).
 - **0.1 mm Precision SVG Artwork**: Drag and drop any `.svg` (filled shapes or stroked line art) or choose from built-in icons and molecular structures, with exact `Width × Height (mm)`, aspect ratio lock, and `0.1 mm` position nudge controls.
 - **3 Print-Ready 3D Styles**: **Raised** (embossed), **Flush 3MF** (flat multi-color AMS/MMU inlay), and **Engraved** (boolean-carved recess) powered by `manifold-3d` WASM.
-- **Offline Standalone Desktop App**: Runs 100% locally with zero internet or local ports required (macOS, Windows, and Linux).
+- **Offline Desktop & Mobile PWA**: Runs 100% locally with zero backend — available as standalone macOS, Windows, and Linux apps or as an installable offline web app on iPhone & Android.
 
-## Download Standalone App
+## Use on iPhone & Android (Offline Web App / PWA)
+
+Open **[https://kf3d.github.io/Coaster-Craft-3D/](https://kf3d.github.io/Coaster-Craft-3D/)** on your phone:
+
+- **iPhone / iPad (Safari)**: Tap **Share** → **Add to Home Screen** for a full-screen offline app. Exporting `.3mf` or `.stl` opens the native iOS Share Sheet (AirDrop, Save to Files, or send directly to your slicer app).
+- **Android (Chrome)**: Tap **Install App** (or menu **⋮ → Add to Home screen**) for a full-screen offline app with native Share Sheet export.
+
+## Download Standalone Desktop App
 
 Download the latest macOS (`.dmg` / `.zip`) and Windows (`x64` `.zip`) builds from the **[Releases](https://github.com/kf3d/Coaster-Craft-3D/releases)** page.
 

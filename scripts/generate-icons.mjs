@@ -5,7 +5,9 @@ import { fileURLToPath } from 'node:url';
 
 const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const buildDir = path.join(rootDir, 'build');
+const publicDir = path.join(rootDir, 'public');
 fs.mkdirSync(buildDir, { recursive: true });
+fs.mkdirSync(publicDir, { recursive: true });
 
 // Minimal CRC32 + PNG encoder (RGBA8)
 const crcTable = new Uint32Array(256);
@@ -107,7 +109,7 @@ function sdCompassStar(px, py, outerR, innerR) {
   return ax >= ay ? d2 : d1;
 }
 
-function renderCoasterIcon(size) {
+function renderCoasterIcon(size, { fullBleed = false } = {}) {
   const rgba = Buffer.alloc(size * size * 4);
   const s = size / 1024;
   const aa = 1.5;
@@ -120,19 +122,28 @@ function renderCoasterIcon(size) {
       const cx = ux - 512;
       const cy = uy - 512;
 
-      // 1. Dark rounded-square app plate
-      const dPlate = sdRoundedBox(cx, cy, 448, 448, 200);
-      const aPlate = 1 - smoothstep(-aa, aa, dPlate);
-      if (aPlate > 0) {
+      // 1. Dark app plate (rounded square for desktop, full-bleed for iOS & Android maskable)
+      let aPlate = 1;
+      if (fullBleed) {
         const grad = clamp((ux + uy) / 2048, 0, 1);
         const r = 24 + (9 - 24) * grad;
         const g = 34 + (13 - 34) * grad;
         const b = 54 + (22 - 54) * grad;
-        blendOver(rgba, idx, r, g, b, aPlate);
+        blendOver(rgba, idx, r, g, b, 1);
+      } else {
+        const dPlate = sdRoundedBox(cx, cy, 448, 448, 200);
+        aPlate = 1 - smoothstep(-aa, aa, dPlate);
+        if (aPlate > 0) {
+          const grad = clamp((ux + uy) / 2048, 0, 1);
+          const r = 24 + (9 - 24) * grad;
+          const g = 34 + (13 - 34) * grad;
+          const b = 54 + (22 - 54) * grad;
+          blendOver(rgba, idx, r, g, b, aPlate);
 
-        // Subtle rim border on app plate
-        const aBorder = (1 - smoothstep(0, 12, Math.abs(dPlate + 7))) * aPlate * 0.65;
-        blendOver(rgba, idx, 62, 82, 114, aBorder);
+          // Subtle rim border on app plate
+          const aBorder = (1 - smoothstep(0, 12, Math.abs(dPlate + 7))) * aPlate * 0.65;
+          blendOver(rgba, idx, 62, 82, 114, aBorder);
+        }
       }
 
       // 2. Coaster drop shadow
@@ -281,4 +292,18 @@ fs.writeFileSync(
 fs.rmSync(path.join(buildDir, '.icon-tmp'), { recursive: true, force: true });
 fs.rmSync(path.join(buildDir, 'icon-1024.png'), { force: true });
 
-console.log('[icons] Generated build/icon.png, build/icon.ico, and build/icon.icns');
+// Mobile / PWA icons in public/ (180 Apple touch, 192 & 512 standard, 512 maskable)
+fs.writeFileSync(
+  path.join(publicDir, 'apple-touch-icon.png'),
+  renderCoasterIcon(180, { fullBleed: true })
+);
+fs.writeFileSync(path.join(publicDir, 'pwa-192x192.png'), renderCoasterIcon(192));
+fs.writeFileSync(path.join(publicDir, 'pwa-512x512.png'), rendered.get(512));
+fs.writeFileSync(
+  path.join(publicDir, 'pwa-maskable-512x512.png'),
+  renderCoasterIcon(512, { fullBleed: true })
+);
+
+console.log(
+  '[icons] Generated desktop icons (build/) and mobile PWA icons (public/)'
+);

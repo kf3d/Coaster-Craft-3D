@@ -101,6 +101,7 @@ export const LayersPanel: React.FC<LayersPanelProps> = ({
 }) => {
   const fontInputRef = useRef<HTMLInputElement | null>(null);
   const padRef = useRef<HTMLDivElement | null>(null);
+  const isDraggingPadRef = useRef(false);
   const [nudgeStepMm, setNudgeStepMm] = useState<number>(0.5);
 
   const selected = layers.find((l) => l.id === selectedLayerId) ?? layers[0] ?? null;
@@ -454,7 +455,7 @@ export const LayersPanel: React.FC<LayersPanelProps> = ({
                   <input
                     ref={fontInputRef}
                     type="file"
-                    accept=".ttf,.otf,.woff"
+                    accept=".ttf,.otf,.woff,font/ttf,font/otf,font/woff,application/x-font-ttf,application/x-font-opentype,application/font-sfnt,application/octet-stream"
                     className="hidden"
                     onChange={(e) => {
                       const f = e.target.files?.[0];
@@ -904,16 +905,23 @@ export const LayersPanel: React.FC<LayersPanelProps> = ({
               <div
                 ref={padRef}
                 onPointerDown={(e) => {
+                  isDraggingPadRef.current = true;
                   e.currentTarget.setPointerCapture(e.pointerId);
                   updatePadPosition(e.clientX, e.clientY);
                 }}
                 onPointerMove={(e) => {
-                  if (e.buttons === 1) {
+                  if (isDraggingPadRef.current || e.buttons === 1) {
                     updatePadPosition(e.clientX, e.clientY);
                   }
                 }}
+                onPointerUp={() => {
+                  isDraggingPadRef.current = false;
+                }}
+                onPointerCancel={() => {
+                  isDraggingPadRef.current = false;
+                }}
                 title="Drag to position layer on coaster"
-                className="relative h-24 w-24 shrink-0 rounded-full bg-slate-900 border border-slate-600/80 cursor-crosshair shadow-inner overflow-hidden"
+                className="relative h-24 w-24 shrink-0 rounded-full bg-slate-900 border border-slate-600/80 touch-none select-none cursor-crosshair shadow-inner overflow-hidden"
               >
                 <div className="pointer-events-none absolute inset-x-0 top-1/2 h-px bg-slate-700/70" />
                 <div className="pointer-events-none absolute inset-y-0 left-1/2 w-px bg-slate-700/70" />

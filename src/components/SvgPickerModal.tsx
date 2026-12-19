@@ -64,11 +64,11 @@ export const SvgPickerModal: React.FC<SvgPickerModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/75 backdrop-blur-sm p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/75 backdrop-blur-sm p-3 sm:p-4"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-2xl rounded-2xl bg-slate-900 border border-slate-700/80 shadow-2xl overflow-hidden flex flex-col max-h-[85vh]"
+        className="w-full max-w-2xl rounded-2xl bg-slate-900 border border-slate-700/80 shadow-2xl overflow-hidden flex flex-col max-h-[88dvh]"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between px-5 py-4 border-b border-slate-800">
@@ -112,7 +112,7 @@ export const SvgPickerModal: React.FC<SvgPickerModalProps> = ({
             <input
               ref={fileInputRef}
               type="file"
-              accept=".svg,image/svg+xml"
+              accept=".svg,image/svg+xml,text/xml"
               className="hidden"
               onChange={(e) => handleFileChange(e.target.files?.[0])}
             />
@@ -130,7 +130,7 @@ export const SvgPickerModal: React.FC<SvgPickerModalProps> = ({
               <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">
                 Built-in Print-Ready Icons
               </span>
-              <div className="flex items-center gap-1">
+              <div className="flex flex-wrap items-center gap-1">
                 {CATEGORIES.map((cat) => (
                   <button
                     key={cat}
